@@ -1,0 +1,35 @@
+# Private runtime data, including copies of generated Markdown views
+.personal-context
+/.state/
+/.state.json
+/.control.json
+/current
+/backups
+/INDEX.md
+/memory
+/profile
+/focus
+/insights
+/reviews
+
+# Local scratch files and credentials
+/.scratch/
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Python environments and caches
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+
+# Internal development material
+/docs/
+/AGENTS.md
+/GLOSSARY.md
+/tests/
+/pyproject.toml

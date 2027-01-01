@@ -2,6 +2,13 @@
 
 All notable changes to **Personal Context** are documented in this file.
 
+## [0.3.0] - 2027-01-01
+
+### Added
+- **Zero-Authorization Sandbox Demo (`pc demo`)**: Generate a complete, isolated sample Markdown vault in seconds (`pc demo --lang en|zh [--output PATH]`) showcasing cross-agent citations, rejected discussion background, historical corrections, credential redaction, and a weekly review with counterexamples — zero network calls, zero LLM invocation, and zero access to real chat directories.
+- **Full Bilingual Core (`--lang en|zh`)**: Added English skill manifests (`skills_en/*`), English global dispatch rules, English Claude Code `SessionStart` hook messages, English scheduled task prompts, and full English Markdown vault rendering (`INDEX.md`, `profile/`, `focus/`, `memory/`, `insights/`, `reviews/`) alongside English enum aliases (`dimension`, `category`, `kind`) while preserving 100% backward compatibility with existing Chinese vaults and migration bundles.
+- **International AI Setup Playbook**: Upgraded root `AI_SETUP.md` to English (with automatic user-language adaptation instructions for AI assistants and Stage 0 sandbox preview) and added full Simplified Chinese edition at `AI_SETUP.zh-CN.md`.
+
 ## [0.2.0] - 2027-01-01
 
 ### Added

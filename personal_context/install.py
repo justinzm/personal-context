@@ -9,7 +9,7 @@ from pathlib import Path, PurePath
 from typing import Any
 
 from .collection import digest
-from .store import Invalid, Store, atomic_text, cli_script, skills_root
+from .store import Invalid, Store, atomic_text, cli_script, normalize_lang, skills_root
 
 SKILLS = ("personal-context", "personal-context-update", "personal-context-reflect")
 TARGETS = ("codex", "claude", "antigravity")
@@ -186,19 +186,43 @@ def claude_session_start_hook(controls: Mapping[str, Any], payload: Any) -> dict
     if not isinstance(session_id, str) or not session_id.strip():
         return {}
     sid = session_id.strip()
+    if controls.get("lang") == "en":
+        context_text = (
+            f"PersonalContext active Claude Code session ID: `{sid}`. "
+            f"Pass `--session {sid}` when running immediate capture or active reminders."
+        )
+    else:
+        context_text = (
+            f"PersonalContext 当前 Claude Code 会话 ID 为 `{sid}`。"
+            f"执行即时记录或主动提醒时，使用 `--session {sid}`。"
+        )
     return {
         "hookSpecificOutput": {
             "hookEventName": "SessionStart",
-            "additionalContext": (
-                f"PersonalContext 当前 Claude Code 会话 ID 为 `{sid}`。"
-                f"执行即时记录或主动提醒时，使用 `--session {sid}`。"
-            ),
+            "additionalContext": context_text,
         },
     }
 
 
+def _dispatch_rule_body(lang: str) -> str:
+    if lang == "en":
+        return (
+            "Use personal-context on demand before replying. Skip pure translation or localized edits, "
+            "run a lightweight check for project analysis, and verify deeply for personal history or major "
+            "decisions. Also invoke it when explicitly asked to remember, correct, or record feedback. "
+            "Always use the skill's Python CLI to check pause state and collection scope. Use "
+            "personal-context-update for routine updates and personal-context-reflect for weekly reviews.\n"
+        )
+    return (
+        "在回复前按需使用 personal-context。翻译与局部改动跳过，"
+        "项目分析轻量检索，个人历史和重要决定深入核实。明确要求记住、纠正或反馈时也调用。"
+        "用 Skill 的 Python 命令检查暂停与访问范围。日常整理和周报可分别用 personal-context-update 和 "
+        "personal-context-reflect。\n"
+    )
+
+
 def _install_target(store: Store, target: str, target_home: Path, remove: bool, *,
-                    with_hook: bool = False) -> dict[str, Any]:
+                    with_hook: bool = False, lang: str = "zh") -> dict[str, Any]:
     spec = TARGET_SPECS[target]
     home = target_home.expanduser().resolve()
     instructions = home / spec.rules_file
@@ -217,10 +241,7 @@ def _install_target(store: Store, target: str, target_home: Path, remove: bool, 
         original = text
 
     cli = format_cli(sys.executable, cli_script(), store.root)
-    block = (START + (created_marker if created else "") + "在回复前按需使用 personal-context。翻译与局部改动跳过，"
-             "项目分析轻量检索，个人历史和重要决定深入核实。明确要求记住、纠正或反馈时也调用。"
-             "用 Skill 的 Python 命令检查暂停与访问范围。日常整理和周报可分别用 personal-context-update 和 "
-             "personal-context-reflect。\n" + END)
+    block = START + (created_marker if created else "") + _dispatch_rule_body(lang) + END
 
     destinations = [(name, directory / name / "SKILL.md") for name in SKILLS]
     entries = {path: path.read_text(encoding="utf-8") for _, path in destinations if path.exists()}
@@ -240,7 +261,7 @@ def _install_target(store: Store, target: str, target_home: Path, remove: bool, 
                     path.parent.rmdir()
     else:
         home.mkdir(parents=True, exist_ok=True)
-        templates_dir = skills_root()
+        templates_dir = skills_root(lang)
         for name, path in destinations:
             path.parent.mkdir(parents=True, exist_ok=True)
             template = (templates_dir / name / "SKILL.md").read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -271,7 +292,9 @@ def _install_target(store: Store, target: str, target_home: Path, remove: bool, 
 def install(store: Store, codex_home: Path | None = None, remove: bool = False, *,
             targets: Sequence[str] | None = None,
             homes: Mapping[str, Path] | None = None,
-            with_hook: bool = False) -> dict[str, Any]:
+            with_hook: bool = False,
+            lang: str = "zh") -> dict[str, Any]:
+    resolved_lang = normalize_lang(lang)
     selected = tuple(targets) if targets is not None else ("codex",)
     resolved_homes: dict[str, Path] = {}
     for name in selected:
@@ -284,10 +307,12 @@ def install(store: Store, codex_home: Path | None = None, remove: bool = False, 
         else:
             resolved_homes[name] = default_target_home(name)
 
-    results = {name: _install_target(store, name, resolved_homes[name], remove, with_hook=with_hook)
+    results = {name: _install_target(store, name, resolved_homes[name], remove,
+                                     with_hook=with_hook, lang=resolved_lang)
                for name in selected}
     payload: dict[str, Any] = {
         "installed": not remove,
+        "lang": resolved_lang,
         "targets": results,
     }
     if len(selected) == 1:

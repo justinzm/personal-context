@@ -38,7 +38,15 @@ Please help me install and learn Personal Context (repo: https://github.com/just
 First read the setup playbook at https://raw.githubusercontent.com/justinzm/personal-context/main/AI_SETUP.md (if web fetch is unavailable, git clone the repo and read AI_SETUP.md in the root). Strictly follow its privacy and human-in-the-loop rules, start from Stage 1, and always ask me before classifying projects or confirming historical batches.
 ```
 
-> **Safety guardrails** (see [AI_SETUP.md](AI_SETUP.md)): the AI must never classify projects without your explicit confirmation, never skip your review before `stage confirm`, and never inspect raw agent databases directly — all reads and writes go through `pc.py`.
+> **Safety guardrails** (see [AI_SETUP.md](AI_SETUP.md) · [简体中文指南](AI_SETUP.zh-CN.md)): the AI must never classify projects without your explicit confirmation, never skip your review before `stage confirm`, and never inspect raw agent databases directly — all reads and writes go through `pc` / `pc.py`.
+
+### Try the 3-Second Sandbox First (Zero Authorization)
+
+Want to inspect the generated Markdown vault in **Obsidian** or your editor before connecting any real local chat logs? Run the offline sandbox demo (makes zero network or LLM calls and never touches `~/.personal-context/`):
+
+```sh
+python3 pc.py demo --lang en          # or, after uv/pipx install: pc demo --lang en
+```
 
 ## Examples: Master Personal Context in 5 Minutes
 
@@ -70,8 +78,8 @@ First read the setup playbook at https://raw.githubusercontent.com/justinzm/pers
 uv tool install git+https://github.com/justinzm/personal-context.git
 # or: pipx install git+https://github.com/justinzm/personal-context.git
 
-pc init
-pc install --target all --with-hook
+pc init --lang en
+pc install --target all --with-hook --lang en
 pc discover
 ```
 
@@ -87,12 +95,12 @@ cd personal-context
 Run these commands in the cloned workspace (use `python` instead of `python3` on Windows PowerShell; open a **new chat session** after `install` for rules and skills to take effect):
 
 ```sh
-python3 pc.py init
-python3 pc.py install --target all --with-hook
+python3 pc.py init --lang en
+python3 pc.py install --target all --with-hook --lang en
 python3 pc.py discover
 ```
 
-`install` supports `--target codex|claude|antigravity|all` (default: `codex`) and custom directories via `--codex-home`, `--claude-home`, and `--antigravity-home`. Passing `--with-hook` registers a `SessionStart` hook in Claude Code's `settings.json` so standalone Claude Code sessions receive their current `session_id` for immediate capture and reminders (existing instructions and hooks are preserved).
+`install` supports `--target codex|claude|antigravity|all` (default: `codex`), `--lang en|zh` (selects English or Simplified Chinese skill manifests, dispatch rules, hooks, and rendered Markdown headings), and custom directories via `--codex-home`, `--claude-home`, and `--antigravity-home`. Passing `--with-hook` registers a `SessionStart` hook in Claude Code's `settings.json` so standalone Claude Code sessions receive their current `session_id` for immediate capture and reminders (existing instructions and hooks are preserved).
 
 ### Choose what to include
 
@@ -125,7 +133,7 @@ Repeat the same steps with `stage start three-days`, then `stage start thirty-da
 
 ## Use it in a new chat
 
-Start a new session in Orca, Codex, Claude Code, or Antigravity after installation. Ask about a past decision in plain language or invoke a skill directly. Some bundled skill instructions are in Chinese.
+Start a new session in Orca, Codex, Claude Code, or Antigravity after installation. Ask about a past decision in plain language or invoke a skill directly (skills, hooks, and rendered Markdown notes follow the `--lang en|zh` setting chosen during `init` / `install`).
 
 | Skill | When to use it |
 | --- | --- |

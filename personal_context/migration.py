@@ -77,6 +77,8 @@ def validate_state(raw: Any) -> dict[str, Any]:
         or not all(isinstance(item, str) for item in raw["migrated_evidence"])
     ):
         raise Invalid("迁移包 migrated_evidence 字段格式无效")
+    if "lang" in raw and raw["lang"] not in {"zh", "en"}:
+        raise Invalid("迁移包 lang 字段格式无效")
     return raw
 
 
@@ -165,6 +167,8 @@ def import_bundle(current_state: dict[str, Any], source: Path, *, replace: bool 
     }
 
     migrated = {**initial_state(), **deepcopy(incoming)}
+    if "lang" not in incoming and "lang" in current_state:
+        migrated["lang"] = current_state["lang"]
     migrated["projects"] = {}
     migrated["session_grants"] = {}
     if readable_keys:

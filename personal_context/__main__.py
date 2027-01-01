@@ -9,6 +9,7 @@ from typing import Any
 from . import __version__
 from .automation import BACKENDS, PROVIDERS, run_task, schedule
 from .collection import discover, preview
+from .demo import run_demo
 from .engagement import feedback, reminder, save_insights, save_report
 from .install import (
     TARGETS,
@@ -31,7 +32,7 @@ from .migration import export_bundle, import_bundle, load_bundle
 from .render import render
 from .sources import canonical_project, inventory
 from .stages import STAGES, stage, staged_preview
-from .store import Invalid, Store, read_json
+from .store import LANGUAGES, Invalid, Store, normalize_lang, read_json, state_lang
 
 
 def parser() -> argparse.ArgumentParser:
@@ -41,8 +42,14 @@ def parser() -> argparse.ArgumentParser:
         os.environ.get("PERSONAL_CONTEXT_ROOT", Path.home() / ".personal-context")))
     cli.add_argument("--catalog", type=Path, default=os.environ.get("PERSONAL_CONTEXT_CATALOG"))
     commands = cli.add_subparsers(dest="command", required=True)
-    for command in ("init", "discover", "status", "pause", "resume", "ready"):
+    init_cmd = commands.add_parser("init")
+    init_cmd.add_argument("--lang", choices=LANGUAGES, default=None)
+    for command in ("discover", "status", "pause", "resume", "ready"):
         commands.add_parser(command)
+    demo_cmd = commands.add_parser("demo")
+    demo_cmd.add_argument("--output", type=Path, default=None)
+    demo_cmd.add_argument("--lang", choices=LANGUAGES, default=None)
+    demo_cmd.add_argument("--force", action="store_true")
     classify = commands.add_parser("classify")
     classify.add_argument("project")
     classify.add_argument("kind", choices=["personal", "work", "unknown", "excluded"])
@@ -87,6 +94,7 @@ def parser() -> argparse.ArgumentParser:
         setup.add_argument("--antigravity-home", type=Path, default=None)
         if command == "install":
             setup.add_argument("--with-hook", action="store_true")
+            setup.add_argument("--lang", choices=LANGUAGES, default=None)
     hook = commands.add_parser("hook").add_subparsers(dest="hook_action", required=True)
     hook.add_parser("claude-session-start")
     task_runner = commands.add_parser("run-task")
@@ -109,7 +117,16 @@ def parser() -> argparse.ArgumentParser:
 def execute(args: argparse.Namespace, store: Store, state: dict[str, Any]) -> object:
     command = args.command
     if command == "init":
-        if not store.current.exists():
+        changed = False
+        if getattr(args, "lang", None) is not None:
+            resolved_lang = normalize_lang(args.lang)
+            if state_lang(state) != resolved_lang:
+                if resolved_lang == "en":
+                    state["lang"] = "en"
+                else:
+                    state.pop("lang", None)
+                changed = True
+        if not store.current.exists() or changed:
             store.publish(state, render(state))
     elif command == "discover":
         return [] if state["paused"] else discover(state, args.catalog)
@@ -147,8 +164,20 @@ def execute(args: argparse.Namespace, store: Store, state: dict[str, Any]) -> ob
             "claude": args.claude_home or default_target_home("claude"),
             "antigravity": args.antigravity_home or default_target_home("antigravity"),
         }
+        explicit_lang = getattr(args, "lang", None)
+        if command == "install" and explicit_lang is not None:
+            resolved_lang = normalize_lang(explicit_lang)
+            if state_lang(state) != resolved_lang:
+                if resolved_lang == "en":
+                    state["lang"] = "en"
+                else:
+                    state.pop("lang", None)
+                if store.current.exists():
+                    store.publish(state, render(state))
+        else:
+            resolved_lang = state_lang(state)
         return install(store, remove=command == "uninstall", targets=targets, homes=homes,
-                       with_hook=bool(getattr(args, "with_hook", False)))
+                       with_hook=bool(getattr(args, "with_hook", False)), lang=resolved_lang)
     elif command == "schedule":
         return schedule(store, state, args.schedule_action,
                         zone=getattr(args, "timezone", None),
@@ -251,6 +280,7 @@ def execute(args: argparse.Namespace, store: Store, state: dict[str, Any]) -> ob
             state["excluded"] = sorted(exclusions)
         store.publish(state, render(state))
     return {"paused": state["paused"], "root": str(store.root),
+            "lang": state_lang(state),
             "stage": state["stage"], "memory_count": len(state["memories"]),
             "processed": len(state["processed"])}
 
@@ -268,6 +298,10 @@ def main() -> int:
         os.umask(0o077)
     args = parser().parse_args()
     try:
+        if args.command == "demo":
+            result = run_demo(args.output, lang=args.lang, force=args.force)
+            print(json.dumps(result, ensure_ascii=False))
+            return 0
         store = Store(args.root)
         if args.command == "import":
             load_bundle(args.path)

@@ -14,7 +14,15 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .install import SKILLS, format_cli
 from .sources import AUTOMATION_MARKER
-from .store import Invalid, Store, atomic_text, cli_script, runtime_workdir, skills_root
+from .store import (
+    Invalid,
+    Store,
+    atomic_text,
+    cli_script,
+    runtime_workdir,
+    skills_root,
+    state_lang,
+)
 
 PROVIDERS = ("codex", "claude", "antigravity")
 BACKENDS = ("orca", "standalone")
@@ -180,14 +188,25 @@ def _validate_timezone(zone: str | None) -> str:
     return zone
 
 
-def build_task_prompt(store: Store, preset: str) -> str:
+def build_task_prompt(store: Store, preset: str, *, lang: str = "zh") -> str:
     skill = SKILLS[1] if preset == "daily" else SKILLS[2]
     cli = format_cli(str(Path(sys.executable)), cli_script(), store.root)
+    skill_file = skills_root(lang) / skill / "SKILL.md"
+    if lang == "en":
+        if preset == "daily":
+            intent = ("Run the daily update and analyze cross-project connections. Stay silent on success or when "
+                      "paused. On failure, report only a short error category without echoing transcripts, "
+                      "credentials, or raw logs.")
+        else:
+            intent = ("Generate the weekly review and present a concise summary with skippable questions in this "
+                      "session so the user can reply directly.")
+        return (f"{AUTOMATION_MARKER}\nUse {skill}. First read `{skill_file}`, "
+                f"where `{{{{PC}}}}` stands for `{cli}`. {intent}")
     if preset == "daily":
         intent = "运行每日整理并分析关联。成功或暂停时保持静默。失败时仅在本任务报告简短错误类别，不输出输入、凭证或系统日志。"
     else:
         intent = "生成周报，在本任务会话展示简短摘要和可跳过的问题，允许本人直接回复。"
-    return (f"{AUTOMATION_MARKER}\n使用 {skill}。先阅读 `{skills_root() / skill / 'SKILL.md'}`，"
+    return (f"{AUTOMATION_MARKER}\n使用 {skill}。先阅读 `{skill_file}`，"
             f"其中的 {{{{PC}}}} 指 `{cli}`。{intent}")
 
 
@@ -238,7 +257,7 @@ def run_task(store: Store, controls: Mapping[str, Any], preset: str, *,
         raise Invalid(f"不支持的执行器：{provider}")
     if controls.get("paused") or controls.get("collection_since") is None:
         return {"skipped": True, "reason": "paused_or_unready", "task": preset, "provider": provider}
-    prompt = build_task_prompt(store, preset)
+    prompt = build_task_prompt(store, preset, lang=state_lang(controls))
     cmd = build_headless_command(provider, prompt)
     if dry_run:
         return {"dry_run": True, "task": preset, "provider": provider, "command": cmd}
@@ -434,19 +453,13 @@ def schedule(store: Store, state: dict[str, Any], action: str, *, zone: str | No
     if local and local != "local":
         raise Invalid("调度必须与私人目录位于同一台本机")
     script_path = cli_script()
-    templates_dir = skills_root()
-    cli = format_cli(str(Path(sys.executable)), script_path, store.root)
+    lang = state_lang(state)
     precheck_cli = format_precheck_cli(str(Path(sys.executable)), script_path, store.root)
-    for name, preset, hour, skill in TASKS:
+    for name, preset, hour, _skill in TASKS:
         recorded = tasks.get(name)
         if recorded and recorded["workspaceId"] != workspace_id:
             raise Invalid("已安装任务位于另一工作区，请先核对")
-        if preset == "daily":
-            intent = "运行每日整理并分析关联。成功或暂停时保持静默。失败时仅在本任务报告简短错误类别，不输出输入、凭证或系统日志。"
-        else:
-            intent = "生成周报，在本任务会话展示简短摘要和可跳过的问题，允许本人直接回复。"
-        prompt = (f"{AUTOMATION_MARKER}\n使用 {skill}。先阅读 `{templates_dir / skill / 'SKILL.md'}`，"
-                  f"其中的 {{{{PC}}}} 指 `{cli}`。{intent}")
+        prompt = build_task_prompt(store, preset, lang=lang)
         precheck = precheck_cli + " ready"
         keep_enabled = bool(enable and recorded and recorded["enabled"] and recorded.get("surface") == "chat")
         options = ["--trigger", preset, "--time", hour, "--timezone", zone,

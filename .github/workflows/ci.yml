@@ -29,3 +29,4 @@ jobs:
           python -m pip install .
           pc --version
           personal-context --version
+          pc demo --lang en

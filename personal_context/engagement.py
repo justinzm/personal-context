@@ -10,9 +10,25 @@ from .memory import (
     required_text,
     visible_memories,
 )
-from .store import Invalid
+from .store import Invalid, state_lang
 
 CATEGORIES = {"历史经验", "目标关联", "问题匹配", "跨项目复用", "认知冲突", "行为模式"}
+CATEGORY_ALIASES = {
+    "past_experience": "历史经验",
+    "history": "历史经验",
+    "Past Experience": "历史经验",
+    "goal_alignment": "目标关联",
+    "Goal Alignment": "目标关联",
+    "question_match": "问题匹配",
+    "Question Match": "问题匹配",
+    "cross_project": "跨项目复用",
+    "Cross-Project Reuse": "跨项目复用",
+    "cognitive_conflict": "认知冲突",
+    "Cognitive Conflict": "认知冲突",
+    "behavior_pattern": "行为模式",
+    "pattern": "行为模式",
+    "Behavior Pattern": "行为模式",
+}
 
 
 def reminder(state: dict[str, Any], proposal: dict[str, Any],
@@ -22,7 +38,9 @@ def reminder(state: dict[str, Any], proposal: dict[str, Any],
     basis = proposal.get("evidence", [])
     refs = {target, *basis}
     reply = current["key"] if current else required_text(proposal, "reply", 200)
-    if proposal["category"] not in CATEGORIES:
+    raw_category = proposal["category"]
+    category = CATEGORY_ALIASES.get(raw_category, raw_category) if isinstance(raw_category, str) else raw_category
+    if category not in CATEGORIES:
         raise Invalid("主动关联类型无效")
     if ((not basis and not current) or target in basis or not refs <= visible.keys()
             or refs & state["corrections"].keys()
@@ -89,7 +107,8 @@ def findings(state: dict[str, Any], candidates: list[dict[str, Any]]) -> list[di
         if (not evidence or not set(refs) <= (visible.keys() - state["corrections"].keys())
                 or set(evidence) & set(counter)):
             raise Invalid("发现需要可追溯的依据，反例必须独立列出")
-        kind = candidate.get("kind", "行为模式")
+        raw_kind = candidate.get("kind", "行为模式")
+        kind = CATEGORY_ALIASES.get(raw_kind, raw_kind) if isinstance(raw_kind, str) else raw_kind
         if kind not in CATEGORIES:
             raise Invalid("发现类别须为" + "、".join(sorted(CATEGORIES)))
         sources = {state["evidence"][ref]["session"] for mid in evidence
@@ -98,7 +117,13 @@ def findings(state: dict[str, Any], candidates: list[dict[str, Any]]) -> list[di
             raise Invalid("发现需要本人发言作为依据")
         limits = required_text(candidate, "limits")
         if len(sources) < 2 and kind == "行为模式":
-            limits = "当前仅有一个独立会话的依据，证据不足以确认重复模式。 " + limits
+            prefix = (
+                "Only one independent session currently supports this observation; "
+                "evidence is insufficient to confirm a recurring pattern. "
+                if state_lang(state) == "en"
+                else "当前仅有一个独立会话的依据，证据不足以确认重复模式。 "
+            )
+            limits = prefix + limits
         results.append({"id": digest(kind, *evidence, *counter), "kind": kind,
                         "title": required_text(candidate, "title", 160),
                         "observation": required_text(candidate, "observation"),

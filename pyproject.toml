@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "personal-context"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local-first Markdown memory shared across Claude Code, Codex, Antigravity, and Orca."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -61,14 +61,17 @@ packages = ["personal_context"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "skills" = "personal_context/_skills"
+"skills_en" = "personal_context/_skills_en"
 
 [tool.hatch.build.targets.sdist]
 include = [
   "/personal_context",
   "/skills",
+  "/skills_en",
   "/pc.py",
   "/README.md",
   "/AI_SETUP.md",
+  "/AI_SETUP.zh-CN.md",
   "/LICENSE",
   "/CHANGELOG.md",
   "/SECURITY.md",

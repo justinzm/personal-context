@@ -31,13 +31,19 @@
 
 ## 快速开始：让 AI 一步步帮你安装（推荐）
 
-本项目内置了专门给 AI 阅读的安装引导文件 [AI_SETUP.md](../AI_SETUP.md)。你无需手动记命令，只需复制下面任意一版**超短提示语**，发给你的 **Codex、Claude Code、Antigravity（或在 Orca 中打开的对话）**，AI 就会按严格的安全边界一步步带你完成环境检查、拉取、安装、授权与上手：
+本项目内置了专门给 AI 阅读的安装引导文件（中文版 [AI_SETUP.zh-CN.md](../AI_SETUP.zh-CN.md) · 英文版 [AI_SETUP.md](../AI_SETUP.md)）。如果你想在连接真实对话前**先用 3 秒预览完整的本地 Markdown 记忆库效果**（零联网、不触碰真实会话，可直接用 Obsidian 打开查看），可先运行隔离沙盒命令：
+
+```sh
+python3 pc.py demo --lang zh          # 通过 uv/pipx 安装后可直接运行：pc demo --lang zh
+```
+
+正式安装无需手动记命令，只需复制下面任意一版**超短提示语**，发给你的 **Codex、Claude Code、Antigravity（或在 Orca 中打开的对话）**，AI 就会按严格的安全边界一步步带你完成环境检查、拉取、安装、授权与上手：
 
 ### 极简版提示语（适合直接复制 / 转发分享）
 
 ```text
 请帮我安装并上手 Personal Context（开源仓库：https://github.com/justinzm/personal-context ）。
-请先阅读安装引导文件：https://raw.githubusercontent.com/justinzm/personal-context/main/AI_SETUP.md （如无法直接访问网页，请先 git clone 上述仓库并读取根目录的 AI_SETUP.md），严格按里面的安全规则和步骤，从【阶段 1】开始一步步带我操作；涉及项目授权和历史确认必须先问我。
+请先阅读安装引导文件：https://raw.githubusercontent.com/justinzm/personal-context/main/AI_SETUP.zh-CN.md （如无法直接访问网页，请先 git clone 上述仓库并读取根目录的 AI_SETUP.zh-CN.md），严格按里面的安全规则和步骤，从【阶段 1】开始一步步带我操作；涉及项目授权和历史确认必须先问我。
 ```
 
 ### 带工具说明版提示语（适合发给朋友）
@@ -45,10 +51,10 @@
 ```text
 请把下面这段发给你的 Codex / Claude Code / Antigravity（推荐）或其他 AI 助手：
 
-帮我安装并学会使用 https://github.com/justinzm/personal-context 。请读取 https://raw.githubusercontent.com/justinzm/personal-context/main/AI_SETUP.md （若无法联网就先 git clone 后读仓库里的 AI_SETUP.md），严格遵守其中的隐私与人工确认规则，从阶段 1 开始一步步引导我完成。
+帮我安装并学会使用 https://github.com/justinzm/personal-context 。请读取 https://raw.githubusercontent.com/justinzm/personal-context/main/AI_SETUP.zh-CN.md （若无法联网就先 git clone 后读仓库里的 AI_SETUP.zh-CN.md），严格遵守其中的隐私与人工确认规则，从阶段 1 开始一步步引导我完成。
 ```
 
-> **AI 向导的安全边界**（详见 [AI_SETUP.md](../AI_SETUP.md)）：AI 不得替你决定 `classify` 授权范围、不得跳过人工核对直接 `stage confirm`、不得直接打开各工具原始聊天数据库；所有记忆读写均通过 `pc.py` 完成。
+> **AI 向导的安全边界**（详见 [AI_SETUP.zh-CN.md](../AI_SETUP.zh-CN.md)）：AI 不得替你决定 `classify` 授权范围、不得跳过人工核对直接 `stage confirm`、不得直接打开各工具原始聊天数据库；所有记忆读写均通过 `pc` / `pc.py` 完成。
 
 ## 实战案例：5 分钟掌握整个项目
 
@@ -102,7 +108,7 @@ python3 pc.py install --target all --with-hook
 python3 pc.py discover
 ```
 
-`install` 支持 `--target codex|claude|antigravity|all`（默认 `codex`），并可用 `--codex-home`、`--claude-home`、`--antigravity-home` 指定配置目录。附加 `--with-hook` 会在 Claude Code 的 `settings.json` 注册 `SessionStart` Hook，为独立终端运行的 Claude Code 注入当前 `session_id` 以支持即时记录与提醒（原有全局指令与 Hook 均会保留）。
+`install` 支持 `--target codex|claude|antigravity|all`（默认 `codex`）、`--lang zh|en`（默认 `zh`，可切换中英双语 Skill、全局规则、Hook 与 Markdown 渲染标题），并可用 `--codex-home`、`--claude-home`、`--antigravity-home` 指定配置目录。附加 `--with-hook` 会在 Claude Code 的 `settings.json` 注册 `SessionStart` Hook，为独立终端运行的 Claude Code 注入当前 `session_id` 以支持即时记录与提醒（原有全局指令与 Hook 均会保留）。
 
 ### 设置采集范围
 

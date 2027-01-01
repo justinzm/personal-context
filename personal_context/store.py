@@ -5,7 +5,7 @@ import os
 import shutil
 import tempfile
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from typing import IO, Any
@@ -28,6 +28,21 @@ class Invalid(ValueError):
 PACKAGE_DIR = Path(__file__).resolve().parent
 REPO = PACKAGE_DIR.parent
 VIEWS = ("INDEX.md", "profile", "memory", "focus", "insights", "reviews")
+LANGUAGES = ("zh", "en")
+DEMO_MARKER_NAME = "demo-sandbox"
+
+
+def normalize_lang(lang: str | None, *, default: str = "zh") -> str:
+    if lang is None:
+        return default
+    if lang not in LANGUAGES:
+        raise Invalid(f"不支持的语言：{lang}（可选 zh 或 en）")
+    return lang
+
+
+def state_lang(state: Mapping[str, Any]) -> str:
+    raw = state.get("lang")
+    return raw if isinstance(raw, str) and raw in LANGUAGES else "zh"
 
 
 def code_root() -> Path:
@@ -39,7 +54,10 @@ def cli_script() -> Path:
     return candidate if candidate.is_file() else PACKAGE_DIR / "cli.py"
 
 
-def skills_root() -> Path:
+def skills_root(lang: str = "zh") -> Path:
+    if lang == "en":
+        candidate = REPO / "skills_en"
+        return candidate if candidate.is_dir() else PACKAGE_DIR / "_skills_en"
     candidate = REPO / "skills"
     return candidate if candidate.is_dir() else PACKAGE_DIR / "_skills"
 
@@ -199,9 +217,13 @@ class Store:
 
     def controls(self) -> dict[str, Any]:
         control = self.current / ".control.json"
-        return read_json(control) if control.exists() else {
+        if control.exists():
+            loaded = read_json(control)
+            loaded.setdefault("lang", "zh")
+            return loaded
+        return {
             "paused": False, "stage": None, "collection_since": None,
-            "memory_count": 0, "processed": 0,
+            "memory_count": 0, "processed": 0, "lang": "zh",
         }
 
     def publish(self, state: dict[str, Any], files: dict[str, str] | None = None) -> None:
@@ -219,6 +241,7 @@ class Store:
                 path.write_text(content, encoding="utf-8", newline="\n")
             atomic_text(generation / ".state.json", json.dumps(state, ensure_ascii=False))
             control = {key: state[key] for key in ("paused", "collection_since")}
+            control["lang"] = state_lang(state)
             control["stage"] = ({key: state["stage"][key] for key in ("name", "confirmed")}
                                 if state["stage"] else None)
             control.update(memory_count=len(state["memories"]), processed=len(state["processed"]))

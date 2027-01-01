@@ -13,6 +13,20 @@ from .store import Invalid, Store, read_json
 KIND_NAMES = {"fact": "事实", "preference": "偏好", "goal": "目标", "decision": "决策",
               "view": "观点", "question": "问题", "idea": "灵感", "pattern": "行为模式"}
 DIMENSIONS = ("身份与经历", "价值观与偏好", "知识与能力", "思维与决策", "目标与状态", "关系与资源")
+DIMENSION_ALIASES = {
+    "identity": "身份与经历",
+    "Identity & Experience": "身份与经历",
+    "values": "价值观与偏好",
+    "Values & Preferences": "价值观与偏好",
+    "capabilities": "知识与能力",
+    "Knowledge & Capabilities": "知识与能力",
+    "thinking": "思维与决策",
+    "Thinking & Decisions": "思维与决策",
+    "goals": "目标与状态",
+    "Goals & Status": "目标与状态",
+    "relationships": "关系与资源",
+    "Relationships & Resources": "关系与资源",
+}
 
 
 def clean(value: str, limit: int = 4000) -> str:
@@ -107,7 +121,9 @@ def apply_memories(state: dict[str, Any], batch: dict[str, Any],
         topic = required_text(candidate, "topic", 160)
         title = required_text(candidate, "title", 160)
         summary = required_text(candidate, "summary", 1200)
-        dimension = candidate.get("dimension")
+        raw_dimension = candidate.get("dimension")
+        dimension = (DIMENSION_ALIASES.get(raw_dimension, raw_dimension)
+                     if isinstance(raw_dimension, str) else raw_dimension)
         if dimension and dimension not in DIMENSIONS:
             raise Invalid("画像维度无效")
         if attribution in {"background", "inference"} and (dimension or immediate):
@@ -295,6 +311,10 @@ def restore(state: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
     snapshot["deleted_memories"] = sorted(deleted)
     for key in ("projects", "excluded", "paused", "stage", "collection_since"):
         snapshot[key] = state[key]
+    if "lang" in state:
+        snapshot["lang"] = state["lang"]
+    else:
+        snapshot.pop("lang", None)
     snapshot["session_grants"] = state.get("session_grants", {})
     if "migrated_evidence" in state:
         used = {ref for record in snapshot["memories"].values() for ref in record["evidence"]}

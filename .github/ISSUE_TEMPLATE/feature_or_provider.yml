@@ -1,0 +1,34 @@
+name: New Agent Provider / Feature Request
+description: Propose support for another AI coding tool (Cursor, Windsurf, Cline, Gemini CLI, Aider, etc.) or an enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Request Type
+      options:
+        - New AI Coding Agent Provider Adapter
+        - CLI / Markdown Vault Enhancement
+        - Scheduler / Hook Integration
+        - Documentation / Translation
+    validations:
+      required: true
+  - type: input
+    id: tool_name
+    attributes:
+      label: Target Agent / Tool (if proposing a new provider)
+      placeholder: "e.g., Cursor, Windsurf, Cline, Gemini CLI, OpenCode, Aider"
+  - type: textarea
+    id: details
+    attributes:
+      label: Proposal & Storage Details
+      description: Describe the use case. For new agent providers, note where local transcripts/metadata live on macOS and Windows if known.
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution Interest
+      options:
+        - label: I would like to submit a PR following CONTRIBUTING.md (100% Python stdlib + synthetic tests)

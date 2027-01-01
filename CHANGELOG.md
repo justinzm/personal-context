@@ -2,6 +2,13 @@
 
 All notable changes to **Personal Context** are documented in this file.
 
+## [0.3.1] - 2027-01-01
+
+### Added
+- **Claude Code Plugin Marketplace Manifests**: Added `.claude-plugin/marketplace.json` and `plugins/personal-context/.claude-plugin/plugin.json` with self-contained English skill manifests so Claude Code users can browse and add Personal Context directly via `/plugin marketplace add justinzm/personal-context`.
+- **Visual Split-Screen Showcase & Comparison Matrix**: Added Retina-sharp `assets/demo-preview.svg` illustrating cross-agent recall (Claude Code → Codex) alongside the Obsidian-ready local Markdown vault, plus an architectural comparison table in `README.md`.
+- **100% Community Health Standards**: Added `CODE_OF_CONDUCT.md`, structured GitHub Issue Forms (`bug_report.yml`, `feature_or_provider.yml`, `config.yml`), and `pull_request_template.md`.
+
 ## [0.3.0] - 2027-01-01
 
 ### Added

@@ -1,0 +1,17 @@
+{
+  "name": "personal-context",
+  "displayName": "Personal Context",
+  "version": "0.3.1",
+  "description": "Local-first Markdown memory shared across Claude Code, Codex, Antigravity, and Orca with verbatim citations and weekly reviews.",
+  "author": {
+    "name": "justinzm"
+  },
+  "keywords": [
+    "memory",
+    "context",
+    "markdown",
+    "obsidian",
+    "local-first",
+    "privacy"
+  ]
+}

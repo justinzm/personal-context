@@ -1,0 +1,27 @@
+{
+  "name": "personal-context",
+  "owner": {
+    "name": "justinzm"
+  },
+  "metadata": {
+    "description": "Local-first Markdown memory shared across Claude Code, Codex, Antigravity, and Orca.",
+    "version": "0.3.1"
+  },
+  "plugins": [
+    {
+      "name": "personal-context",
+      "description": "Recall cited past decisions across coding agents, distill approved conversations into local Markdown, and generate weekly reviews with counterexamples.",
+      "source": "./plugins/personal-context",
+      "strict": false,
+      "keywords": [
+        "memory",
+        "context",
+        "markdown",
+        "obsidian",
+        "local-first",
+        "codex",
+        "claude-code"
+      ]
+    }
+  ]
+}

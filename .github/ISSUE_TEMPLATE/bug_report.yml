@@ -1,0 +1,48 @@
+name: Bug Report
+description: Report a reproducible bug (never include private vault files or raw transcripts)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Privacy notice**: Never attach your real `~/.personal-context/` directory, migration JSON bundles, or raw chat databases (`~/.codex`, `~/.claude`, `~/.gemini`, or Orca DBs). For security/privacy vulnerabilities, use [Private Vulnerability Reporting](https://github.com/justinzm/personal-context/security/advisories/new) instead.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - macOS
+        - Windows (PowerShell)
+        - Linux / WSL
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python Version & Install Method
+      placeholder: "e.g., Python 3.12 via uv tool install / git clone"
+    validations:
+      required: true
+  - type: checkboxes
+    id: agents
+    attributes:
+      label: Affected Coding Agent(s)
+      options:
+        - label: Claude Code
+        - label: Codex
+        - label: Antigravity
+        - label: Orca
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Synthetic Reproduction Steps
+      description: Exact commands and sanitized output to reproduce the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+    validations:
+      required: true

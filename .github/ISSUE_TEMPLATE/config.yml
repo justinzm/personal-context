@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions, Usage Help & Show-and-Tell
+    url: https://github.com/justinzm/personal-context/discussions
+    about: Ask setup questions or share how you use Personal Context with Obsidian and coding agents.
+  - name: Report a Security or Privacy Vulnerability
+    url: https://github.com/justinzm/personal-context/security/advisories/new
+    about: Privately disclose scope, redaction, or permission vulnerabilities.

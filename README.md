@@ -12,6 +12,18 @@
 
 ![Approved chats become local Markdown notes that can be recalled in a new conversation](assets/personal-context-hero.webp)
 
+![Split-screen preview: cross-agent recall between Claude Code and Codex on the left, and an Obsidian-ready local Markdown vault on the right](assets/demo-preview.svg)
+
+## Why Personal Context?
+
+| Dimension | Native `CLAUDE.md` / Auto Memory | Vector DB / MCP Memory Plugins | Cloud Memory Services | **Personal Context** |
+| --- | --- | --- | --- | --- |
+| **Cross-agent sharing & dedup** | Locked to a single tool | Mostly single-agent hooks; duplicate turns | Requires per-agent MCP + API keys | **Shared across Claude Code, Codex, Antigravity & Orca with message-level dedup** |
+| **Runtime dependencies** | Zero | Often requires Docker, Node, or local embeddings | External cloud account & subscription | **Python 3.11+ standard library only (`0` third-party runtime packages)** |
+| **Hallucination & attribution control** | Manual edits or uncited snippets | Black-box summaries can treat AI pitches as user choices | Similarity search without decision lineage | **Separates `user_statement`, `adopted`, `background`, and `hypothesis` with verbatim quotes** |
+| **Storage format & readability** | Single file grows noisy | Opaque binary/vector store | Hosted on third-party servers | **Layered plain Markdown (`INDEX.md` ≤ 1,500 tokens + linked notes) — open directly in Obsidian** |
+| **Privacy sandbox & undo** | No project-level collection boundary | Often records all terminal sessions | Data leaves your machine | **Read-only SQLite (`?mode=ro`), metadata-first scope, secret redaction & monotonic hard delete** |
+
 ## What it does
 
 - **Recall decisions across tools.** Find earlier choices made in Orca, Codex, Claude Code, or Antigravity and trace them back to the exact conversation.
@@ -83,7 +95,7 @@ pc install --target all --with-hook --lang en
 pc discover
 ```
 
-> Every `python3 pc.py ...` command below can also be run directly as `pc ...` when installed as a tool.
+> Every `python3 pc.py ...` command below can also be run directly as `pc ...` when installed as a tool. Claude Code users can also discover the bundled skills via `/plugin marketplace add justinzm/personal-context`.
 
 ### Option B: Run directly from a Git clone (zero package managers)
 

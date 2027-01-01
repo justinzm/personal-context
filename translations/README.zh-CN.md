@@ -12,6 +12,18 @@
 
 ![获准的对话整理成本地 Markdown 笔记，并在新会话中找回](../assets/personal-context-hero.webp)
 
+![分屏实机效果预览：左侧从 Claude Code 到 Codex 带出处找回旧决定，右侧为 Obsidian 可直开的本地 Markdown 记忆库](../assets/demo-preview.svg)
+
+## 为什么选择 Personal Context？
+
+| 对比维度 | 原生 `CLAUDE.md` / Auto Memory | 向量库 / MCP 记忆插件 | 云端记忆服务 | **Personal Context** |
+| --- | --- | --- | --- | --- |
+| **跨工具互通与去重** | 绑定单一工具，切到 Codex 即失忆 | 多为单端 Hook，双端打开易重复 | 需各端配 MCP 与云端 Key | **Claude Code / Codex / Antigravity / Orca 四端共享，消息级幂等去重** |
+| **运行时依赖与成本** | 零依赖 | 常需 Docker / Node / Embedding 模型 | 依赖外部云服务与订阅 | **仅 Python 3.11+ 标准库，0 第三方运行时包，复用现有编程 Agent** |
+| **防幻觉与出处追溯** | 手工维护或无出处简记 | 黑盒压缩摘要，易把 AI 建议当本人决定 | 向量相似召回，缺演进链 | **严格区分「本人采纳 vs 讨论背景 vs 待验证推断」，每条必带原话出处** |
+| **数据形态与可读性** | 单文件易膨胀爆上下文 | 二进制库，难以人工审阅编辑 | 托管在外部服务器 | **分层纯文本 Markdown（≤1500 token 索引 + 详情），可直接用 Obsidian 打开** |
+| **隐私沙箱与后悔权** | 无项目级采集边界 | 往往全量采集会话 | 数据出境风险 | **只读 SQLite（`?mode=ro`）+ 元数据优先授权 + 凭证脱敏 + 单调硬删除** |
+
 ## 功能
 
 - **跨工具找回旧决定。** 核对过去在 Orca、Codex、Claude Code 或 Antigravity 中做出的选择，并定位到原始对话。
@@ -91,7 +103,7 @@ pc install --target all --with-hook
 pc discover
 ```
 
-> 通过工具安装后，下文所有 `python3 pc.py ...` 命令均可直接简写为 `pc ...`。
+> 通过工具安装后，下文所有 `python3 pc.py ...` 命令均可直接简写为 `pc ...`。Claude Code 用户也可通过 `/plugin marketplace add justinzm/personal-context` 发现插件目录。
 
 ### 方式 B：克隆源码直接运行（零包管理器依赖）
 

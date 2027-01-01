@@ -22,7 +22,7 @@
 如果用户想在连接或授权本机真实聊天记录前**先看实际生成效果**，可运行隔离沙盒命令（零联网、零模型调用，绝不触碰 `~/.personal-context/` 或真实聊天数据库）：
 
 ```sh
-pc demo --lang zh          # 或源码目录运行：python3 pc.py demo --lang zh（Windows 用 python）
+uvx personal-context demo --lang zh    # 或已安装后运行：pc demo --lang zh / python3 pc.py demo --lang zh
 ```
 
 向用户展示生成的 `INDEX.md` 摘要，提示可直接用 **Obsidian** 或 VS Code 打开返回的 `root` 目录浏览双向链接笔记，也可运行 `try_commands` 中的检索命令体验出处回溯。
@@ -41,8 +41,9 @@ pc demo --lang zh          # 或源码目录运行：python3 pc.py demo --lang z
 2. 提供两种安装方式（核心功能仅依赖 Python 3.11+ 标准库，无第三方运行时包依赖）：
    - **方式 A — 通过 `uv` 或 `pipx` 一行安装（若本机已装 `uv` / `pipx` 推荐，无需固定源码目录）**：
      ```sh
-     uv tool install git+https://github.com/justinzm/personal-context.git
-     # 或：pipx install git+https://github.com/justinzm/personal-context.git
+     uv tool install personal-context
+     # 或从 Git 安装：uv tool install git+https://github.com/justinzm/personal-context.git
+     # （也支持通过 npx skills add justinzm/personal-context 安装 Agent Skills）
      ```
      *（采用方式 A 时，下文命令直接使用 `pc ...`；采用方式 B 时，macOS 用 `python3 pc.py ...`，Windows 用 `python pc.py ...`。）*
    - **方式 B — 克隆仓库到固定目录**（若日后移动仓库目录，重新运行一次 `install` 即可更新路径）：

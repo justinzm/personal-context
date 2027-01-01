@@ -4,7 +4,7 @@ description: Recall past personal decisions and context on demand, capture durab
 ---
 
 
-Read history, source messages, and memories exclusively through the `pc` CLI command below (`uv tool install git+https://github.com/justinzm/personal-context.git`). Never open raw databases, transcripts, or private backups belonging to Orca, Codex, Claude Code, Cursor, or Antigravity directly. If `pc` is not yet installed on `PATH`, ask the user before installing it and running `pc init --lang en`.
+Read history, source messages, and memories exclusively through the `pc` CLI command below (`uv tool install personal-context` or `uv tool install git+https://github.com/justinzm/personal-context.git`). Never open raw databases, transcripts, or private backups belonging to Orca, Codex, Claude Code, Cursor, or Antigravity directly. If `pc` is not yet installed on `PATH`, ask the user before installing it and running `pc init --lang en`.
 
 Assess the request first. Skip lookup for pure translation, formatting, or localized style edits. Perform a lightweight check for project analysis. Perform a deep check when recalling personal decisions, major actions, or clear cross-project connections. Run `pc status` only when context lookup or writing is needed; if `paused` is true, handle the user's current task directly without reading or writing memories.
 

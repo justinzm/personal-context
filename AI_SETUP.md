@@ -22,7 +22,7 @@
 If the user wants to see what Personal Context generates **before** connecting or authorizing any real local chats, run the isolated sandbox demo (makes zero network/model calls and never touches `~/.personal-context/` or real chat logs):
 
 ```sh
-pc demo --lang en          # or: python3 pc.py demo --lang en (use `python` on Windows)
+uvx personal-context demo --lang en    # or: pc demo --lang en / python3 pc.py demo --lang en
 ```
 
 Show the user the generated `INDEX.md` preview, point out that they can open the returned `root` folder directly in **Obsidian** or VS Code, and optionally run one sample lookup from `try_commands` before moving to Stage 1.
@@ -41,8 +41,9 @@ Show the user the generated `INDEX.md` preview, point out that they can open the
 2. Offer two installation methods (core runtime uses **only the Python 3.11+ standard library** with zero third-party runtime packages):
    - **Option A — One-command CLI tool install via `uv` or `pipx` (Recommended if `uv` or `pipx` is installed)**:
      ```sh
-     uv tool install git+https://github.com/justinzm/personal-context.git
-     # or: pipx install git+https://github.com/justinzm/personal-context.git
+     uv tool install personal-context
+     # or from Git: uv tool install git+https://github.com/justinzm/personal-context.git
+     # (Skills can also be added via: npx skills add justinzm/personal-context)
      ```
      *(All commands below use `pc ...`; if using Option B, replace `pc` with `python3 pc.py` on macOS or `python pc.py` on Windows.)*
    - **Option B — Clone into a permanent local directory** (choose a folder you won't move casually; if moved later, re-run `install` to refresh paths):

@@ -2,6 +2,12 @@
 
 All notable changes to **Personal Context** are documented in this file.
 
+## [0.4.1] - 2027-01-01
+
+### Added
+- **`npx skills add` & `skills.sh` Out-of-the-Box Compatibility**: Upgraded top-level `skills/*/SKILL.md` manifests to standalone, zero-placeholder English skills invoking `pc` directly so `npx skills add justinzm/personal-context` works immediately across Claude Code, Cursor, Codex, and compatible agents, while keeping full-path `{{PC}}` templates in `skills_zh/` and `skills_en/` for `pc install --lang zh|en`.
+- **Official PyPI OIDC Trusted Publishing Workflow**: Added `.github/workflows/publish-pypi.yml` with `twine check --strict`, isolated wheel smoke testing, and passwordless OIDC Trusted Publishing to `pypi.org/p/personal-context` (`uvx personal-context demo` / `uv tool install personal-context`).
+
 ## [0.4.0] - 2027-01-01
 
 ### Added

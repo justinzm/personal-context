@@ -99,7 +99,7 @@ pc install --target all --with-hook --lang en
 pc discover
 ```
 
-> Every `python3 pc.py ...` command below can also be run directly as `pc ...` when installed as a tool. Claude Code users can also discover the bundled skills via `/plugin marketplace add justinzm/personal-context`.
+> Every `python3 pc.py ...` command below can also be run directly as `pc ...` when installed as a tool. Agent skills can also be added directly via `npx skills add justinzm/personal-context` (or `/plugin marketplace add justinzm/personal-context` inside Claude Code).
 
 ### Option B: Run directly from a Git clone (zero package managers)
 

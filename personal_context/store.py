@@ -58,8 +58,14 @@ def skills_root(lang: str = "zh") -> Path:
     if lang == "en":
         candidate = REPO / "skills_en"
         return candidate if candidate.is_dir() else PACKAGE_DIR / "_skills_en"
-    candidate = REPO / "skills"
-    return candidate if candidate.is_dir() else PACKAGE_DIR / "_skills"
+    repo_zh = REPO / "skills_zh"
+    if repo_zh.is_dir():
+        return repo_zh
+    for pkg_dir in ("_skills_zh", "_skills"):
+        bundled = PACKAGE_DIR / pkg_dir
+        if bundled.is_dir():
+            return bundled
+    return REPO / "skills"
 
 
 def runtime_workdir(fallback: Path | None = None) -> Path:

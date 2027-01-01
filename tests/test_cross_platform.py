@@ -234,10 +234,12 @@ class CrossPlatform(unittest.TestCase):
 
         fake_site = self.base / "site-packages"
         fake_pkg = fake_site / "personal_context"
-        fake_skills = fake_pkg / "_skills"
+        fake_skills = fake_pkg / "_skills_zh"
+        fake_skills_en = fake_pkg / "_skills_en"
         fake_pkg.mkdir(parents=True)
         (fake_pkg / "cli.py").write_text("from personal_context.__main__ import main\n", encoding="utf-8")
-        _shutil.copytree(store_mod.REPO / "skills", fake_skills)
+        _shutil.copytree(store_mod.REPO / "skills_zh", fake_skills)
+        _shutil.copytree(store_mod.REPO / "skills_en", fake_skills_en)
 
         codex_home = self.base / "wheel-codex"
         claude_home = self.base / "wheel-claude"
@@ -245,7 +247,8 @@ class CrossPlatform(unittest.TestCase):
               patch.object(store_mod, "REPO", fake_site)):
             self.assertEqual(store_mod.code_root(), fake_pkg)
             self.assertEqual(store_mod.cli_script(), fake_pkg / "cli.py")
-            self.assertEqual(store_mod.skills_root(), fake_skills)
+            self.assertEqual(store_mod.skills_root("zh"), fake_skills)
+            self.assertEqual(store_mod.skills_root("en"), fake_skills_en)
             store = Store(self.root)
             res = install(store, targets=("codex", "claude"),
                           homes={"codex": codex_home, "claude": claude_home},

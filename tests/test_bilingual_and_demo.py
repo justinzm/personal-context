@@ -213,6 +213,25 @@ class BilingualAndDemo(unittest.TestCase):
         self.assertIn("# Personal Context Index",
                       self.run_pc("read", "index", root=migrated_root)["markdown"])
 
+    def test_top_level_skills_are_standalone_for_npx_skills_add(self):
+        names = ("personal-context", "personal-context-update", "personal-context-reflect")
+        for name in names:
+            standalone = (REPO / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+            self.assertTrue(standalone.startswith(f"---\nname: {name}\ndescription: "))
+            self.assertNotIn("{{PC}}", standalone)
+            self.assertIn("`pc ", standalone)
+
+            zh_tpl = (REPO / "skills_zh" / name / "SKILL.md").read_text(encoding="utf-8")
+            en_tpl = (REPO / "skills_en" / name / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("{{PC}}", zh_tpl)
+            self.assertIn("{{PC}}", en_tpl)
+
+        codex_zh = self.base / "codex-zh"
+        self.run_pc("install", "--target", "codex", "--codex-home", str(codex_zh), "--lang", "zh")
+        installed_zh = (codex_zh / "skills/personal-context/SKILL.md").read_text(encoding="utf-8")
+        self.assertNotIn("{{PC}}", installed_zh)
+        self.assertIn("## 检索", installed_zh)
+
 
 if __name__ == "__main__":
     unittest.main()

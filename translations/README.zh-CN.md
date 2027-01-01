@@ -107,7 +107,7 @@ pc install --target all --with-hook
 pc discover
 ```
 
-> 通过工具安装后，下文所有 `python3 pc.py ...` 命令均可直接简写为 `pc ...`。Claude Code 用户也可通过 `/plugin marketplace add justinzm/personal-context` 发现插件目录。
+> 通过工具安装后，下文所有 `python3 pc.py ...` 命令均可直接简写为 `pc ...`。你也可以通过 `npx skills add justinzm/personal-context` 直接安装 Agent Skills（或在 Claude Code 内执行 `/plugin marketplace add justinzm/personal-context`）。
 
 ### 方式 B：克隆源码直接运行（零包管理器依赖）
 

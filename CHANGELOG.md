@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to **Personal Context** are documented in this file.
+
+## [0.2.0] - 2027-01-01
+
+### Added
+- **Claude Code & Antigravity Support**: Unified `~/.personal-context/` vault across **Codex, Orca, Claude Code, and Antigravity**, including multi-target rule/skill installation (`--target codex|claude|antigravity|all`) and optional idempotent Claude Code `SessionStart` hook registration (`--with-hook`).
+- **Cross-Source Session & Message Deduplication**: Automatic merging of Orca-hosted Codex, Claude Code, and Antigravity transcripts with native logs so dual-recorded conversations are distilled once and session exclusions/deletions propagate across both sides.
+- **Native Windows Support (No WSL Required)**: Symlink-free generation store (`.state/current` pointer + managed view mirrors), `msvcrt.locking` concurrency locks, pure-Python search fallback when `rg` is absent, UTF-8 stdio reconfiguration, and PowerShell/cmd-safe CLI quoting.
+- **Portable Bidirectional Vault Migration**: Single-file UTF-8 JSON `export` / `import` across macOS and Windows with canonical SHA-256 checksum verification, automatic clearing of active collection grants on the destination machine, and monotonic preservation of deletions and exclusions under `--replace`.
+- **Standalone OS Scheduler Backend**: Run daily updates and weekly reviews without Orca via `--backend standalone` (`launchd` on macOS, Task Scheduler on Windows) and preview headless commands with `run-task --dry-run` across `--provider codex|claude|antigravity`.
+- **One-Command Package Installation**: Standard PEP 621 `pyproject.toml` exposing `pc` and `personal-context` console scripts for `uv tool install` / `pipx install`, while keeping zero third-party runtime dependencies.
+- **AI-Guided Onboarding & Trust Baseline**: Added `AI_SETUP.md` interactive setup playbook with human-in-the-loop safety rules, public macOS + Windows GitHub Actions CI suite, `SECURITY.md`, and `CONTRIBUTING.md`.
+
+## [0.1.0] - 2026-12-29
+
+### Added
+- Initial public release of Personal Context for Orca and Codex.
+- Metadata-first project discovery, staged historical conversation imports (`sample`, `three-days`, `thirty-days`), credential redaction, and source-cited Markdown memory generation (`INDEX.md`, `memory/`, `profile/`, `focus/`, `insights/`, `reviews/`).
+- Immediate capture, natural-language corrections, active cross-project reminders, pause/resume controls, monotonic memory deletion with backup scrubbing, and Orca Automations scheduling.
+- English `README.md` with eight translations (`zh-CN`, `ja`, `ko`, `de`, `es`, `fr`, `pt-BR`, `ru`).

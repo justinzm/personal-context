@@ -2,6 +2,12 @@
 
 [English](../README.md) · **简体中文** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md)
 
+[![CI](https://github.com/justinzm/personal-context/actions/workflows/ci.yml/badge.svg)](https://github.com/justinzm/personal-context/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/justinzm/personal-context)](https://github.com/justinzm/personal-context/releases)
+![Python 3.11+ | Zero Deps](https://img.shields.io/badge/python-3.11%2B%20%7C%20zero%20deps-blue)
+![macOS & Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-informational)
+[![MIT License](https://img.shields.io/badge/license-MIT-green)](../LICENSE)
+
 **为 Orca、Codex、Claude Code 与 Antigravity 提供本地 Markdown 记忆。** Personal Context 把你授权的对话整理成可查阅的笔记，保留原始对话出处，并在 macOS 与原生 Windows 的新会话中跨工具按需找回。
 
 ![获准的对话整理成本地 Markdown 笔记，并在新会话中找回](../assets/personal-context-hero.webp)
@@ -67,6 +73,21 @@
 ## 手动快速开始
 
 **运行环境** · macOS 或原生 Windows（PowerShell，无需 WSL）、Python 3.11+（核心功能仅依赖标准库，无需虚拟环境或额外安装包）、Git，以及至少一款支持的工具（Codex / Claude Code / Antigravity / Orca）。`rg`（ripgrep）可选，缺失时检索自动回退到纯 Python。首次配置 Orca 聊天模式定时任务时可能还需要 Node.js。
+
+### 方式 A：通过 `uv` 或 `pipx` 一键安装（自动注册 `pc` 命令）
+
+```sh
+uv tool install git+https://github.com/justinzm/personal-context.git
+# 或：pipx install git+https://github.com/justinzm/personal-context.git
+
+pc init
+pc install --target all --with-hook
+pc discover
+```
+
+> 通过工具安装后，下文所有 `python3 pc.py ...` 命令均可直接简写为 `pc ...`。
+
+### 方式 B：克隆源码直接运行（零包管理器依赖）
 
 ```sh
 git clone https://github.com/justinzm/personal-context.git
@@ -174,6 +195,12 @@ python3 pc.py import /项目外目录/personal-context-migration.json
 ## 常见问题
 
 新会话没有找回已记录的决定时，检查索引、项目授权和会话是否在安装后创建。调度出错时查看 Orca 运行记录、独立调度状态（`schedule status --backend standalone`）或待审 Hook。可在 [GitHub Issues](https://github.com/justinzm/personal-context/issues) 提交可复现的问题。
+
+## 安全、贡献与更新日志
+
+- **隐私与安全架构**：[SECURITY.md](../SECURITY.md) — 零联网请求、只读 SQLite 访问（`?mode=ro`）、元数据优先授权、敏感凭证过滤与单调硬删除。
+- **开发验证与接入新工具**：[CONTRIBUTING.md](../CONTRIBUTING.md) — 运行双平台测试套件与扩展新的 AI 编程工具适配器。
+- **版本更新记录**：[CHANGELOG.md](../CHANGELOG.md)。
 
 ## 许可证
 

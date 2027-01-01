@@ -2,6 +2,12 @@
 
 **English** · [简体中文](translations/README.zh-CN.md) · [日本語](translations/README.ja.md) · [한국어](translations/README.ko.md) · [Deutsch](translations/README.de.md) · [Español](translations/README.es.md) · [Français](translations/README.fr.md) · [Português](translations/README.pt-BR.md) · [Русский](translations/README.ru.md)
 
+[![CI](https://github.com/justinzm/personal-context/actions/workflows/ci.yml/badge.svg)](https://github.com/justinzm/personal-context/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/justinzm/personal-context)](https://github.com/justinzm/personal-context/releases)
+![Python 3.11+ | Zero Deps](https://img.shields.io/badge/python-3.11%2B%20%7C%20zero%20deps-blue)
+![macOS & Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-informational)
+[![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 **Local Markdown memory for Orca, Codex, Claude Code, and Antigravity.** Personal Context turns chats you approve into notes you can inspect, trace back to the original conversation, and bring into any new session across macOS and native Windows.
 
 ![Approved chats become local Markdown notes that can be recalled in a new conversation](assets/personal-context-hero.webp)
@@ -57,6 +63,21 @@ First read the setup playbook at https://raw.githubusercontent.com/justinzm/pers
 ## Manual Quickstart
 
 **Requirements** · macOS or native Windows (PowerShell, no WSL required), Python 3.11+ (stdlib only, no third-party packages required for core features), Git, and at least one supported agent (Codex, Claude Code, Antigravity, or Orca). `rg` (ripgrep) is optional — search automatically falls back to pure Python when absent. Initial Orca Chat automation setup may also require Node.js.
+
+### Option A: One-command install via `uv` or `pipx` (adds `pc` to your `PATH`)
+
+```sh
+uv tool install git+https://github.com/justinzm/personal-context.git
+# or: pipx install git+https://github.com/justinzm/personal-context.git
+
+pc init
+pc install --target all --with-hook
+pc discover
+```
+
+> Every `python3 pc.py ...` command below can also be run directly as `pc ...` when installed as a tool.
+
+### Option B: Run directly from a Git clone (zero package managers)
 
 ```sh
 git clone https://github.com/justinzm/personal-context.git
@@ -164,6 +185,12 @@ To remove a saved note, use `python3 pc.py delete MEMORY_ID`. To stop background
 ## Troubleshooting
 
 If a chat misses a saved decision, check the index, project permissions, and whether the session started after installation. For scheduling issues, check Orca run history, standalone task status (`schedule status --backend standalone`), or pending hook reviews. Report reproducible issues in [GitHub Issues](https://github.com/justinzm/personal-context/issues).
+
+## Security, Contributing & Changelog
+
+- **Privacy & Security Architecture**: [SECURITY.md](SECURITY.md) — zero network calls, read-only SQLite access (`?mode=ro`), metadata-first discovery, secret redaction, and monotonic hard deletion.
+- **Development & New Agent Providers**: [CONTRIBUTING.md](CONTRIBUTING.md) — running the macOS/Windows test suite and adding new coding agent adapters.
+- **Release History**: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

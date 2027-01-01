@@ -25,8 +25,29 @@ class Invalid(ValueError):
     pass
 
 
-REPO = Path(__file__).resolve().parents[1]
+PACKAGE_DIR = Path(__file__).resolve().parent
+REPO = PACKAGE_DIR.parent
 VIEWS = ("INDEX.md", "profile", "memory", "focus", "insights", "reviews")
+
+
+def code_root() -> Path:
+    return REPO if (REPO / "pc.py").is_file() else PACKAGE_DIR
+
+
+def cli_script() -> Path:
+    candidate = REPO / "pc.py"
+    return candidate if candidate.is_file() else PACKAGE_DIR / "cli.py"
+
+
+def skills_root() -> Path:
+    candidate = REPO / "skills"
+    return candidate if candidate.is_dir() else PACKAGE_DIR / "_skills"
+
+
+def runtime_workdir(fallback: Path | None = None) -> Path:
+    if (REPO / "pc.py").is_file():
+        return REPO
+    return fallback if fallback is not None else Path.home()
 
 
 def initial_state() -> dict[str, Any]:
@@ -123,7 +144,8 @@ def _copy_entry(source: Path, destination: Path) -> None:
 class Store:
     def __init__(self, root: Path):
         self.root = root.expanduser().resolve()
-        if self.root.is_relative_to(REPO) or REPO.is_relative_to(self.root):
+        protected = code_root()
+        if self.root.is_relative_to(protected) or protected.is_relative_to(self.root):
             raise Invalid("私人目录必须位于项目目录之外，且不能包含项目目录")
         self.internal = self.root / ".state"
         self._pointer = self.internal / "current"

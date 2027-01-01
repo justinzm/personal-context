@@ -9,7 +9,7 @@ from typing import Any
 
 from .collection import evidence_allowed
 from .memory import erased_sources, excluded_sessions, merge_spans, purge
-from .store import REPO, Invalid, atomic_text, initial_state, read_json
+from .store import Invalid, atomic_text, code_root, initial_state, read_json
 
 MIGRATION_FORMAT = "personal-context-migration"
 MIGRATION_VERSION = 1
@@ -83,7 +83,8 @@ def validate_state(raw: Any) -> dict[str, Any]:
 def export_bundle(state: dict[str, Any], destination: Path, *, force: bool = False) -> dict[str, Any]:
     expanded = destination.expanduser()
     target = expanded.resolve()
-    if target.is_relative_to(REPO) or REPO.is_relative_to(target):
+    protected = code_root()
+    if target.is_relative_to(protected) or protected.is_relative_to(target):
         raise Invalid("迁移包必须导出到项目目录之外，避免私人记忆随代码提交")
     if target.is_dir():
         raise Invalid("导出路径必须是文件，不能是目录")

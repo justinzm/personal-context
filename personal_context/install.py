@@ -9,7 +9,7 @@ from pathlib import Path, PurePath
 from typing import Any
 
 from .collection import digest
-from .store import REPO, Invalid, Store, atomic_text
+from .store import Invalid, Store, atomic_text, cli_script, skills_root
 
 SKILLS = ("personal-context", "personal-context-update", "personal-context-reflect")
 TARGETS = ("codex", "claude", "antigravity")
@@ -94,9 +94,10 @@ def format_cli(executable: str, script: PurePath, root: PurePath, *, windows: bo
 
 def _claude_hook_command(store: Store, *, windows: bool | None = None) -> str:
     is_windows = os.name == "nt" if windows is None else windows
+    script = cli_script()
     if is_windows:
-        return f'"{sys.executable}" "{REPO / "pc.py"}" --root "{store.root}" {CLAUDE_HOOK_MARKER}'
-    return f"{shlex.quote(sys.executable)} {shlex.quote(str(REPO / 'pc.py'))} --root {shlex.quote(str(store.root))} {CLAUDE_HOOK_MARKER}"
+        return f'"{sys.executable}" "{script}" --root "{store.root}" {CLAUDE_HOOK_MARKER}'
+    return f"{shlex.quote(sys.executable)} {shlex.quote(str(script))} --root {shlex.quote(str(store.root))} {CLAUDE_HOOK_MARKER}"
 
 
 def _is_managed_claude_hook(entry: Any) -> bool:
@@ -215,7 +216,7 @@ def _install_target(store: Store, target: str, target_home: Path, remove: bool, 
     else:
         original = text
 
-    cli = format_cli(sys.executable, REPO / "pc.py", store.root)
+    cli = format_cli(sys.executable, cli_script(), store.root)
     block = (START + (created_marker if created else "") + "在回复前按需使用 personal-context。翻译与局部改动跳过，"
              "项目分析轻量检索，个人历史和重要决定深入核实。明确要求记住、纠正或反馈时也调用。"
              "用 Skill 的 Python 命令检查暂停与访问范围。日常整理和周报可分别用 personal-context-update 和 "
@@ -239,9 +240,10 @@ def _install_target(store: Store, target: str, target_home: Path, remove: bool, 
                     path.parent.rmdir()
     else:
         home.mkdir(parents=True, exist_ok=True)
+        templates_dir = skills_root()
         for name, path in destinations:
             path.parent.mkdir(parents=True, exist_ok=True)
-            template = (REPO / "skills" / name / "SKILL.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+            template = (templates_dir / name / "SKILL.md").read_text(encoding="utf-8").replace("\r\n", "\n")
             front, body = template.split("\n---\n", 1)
             contents = f"{front}\n---\n\n{HEADER}\n\n" + body.replace("{{PC}}", cli)
             installed = contents + f"\n<!-- PersonalContext content {digest(contents)} -->\n"

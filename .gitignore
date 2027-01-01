@@ -19,10 +19,13 @@
 !.env.example
 .DS_Store
 
-# Python environments and caches
+# Python environments, packaging artifacts, and caches
 __pycache__/
 *.pyc
 .venv/
+build/
+dist/
+*.egg-info/
 .ruff_cache/
 .mypy_cache/
 .pytest_cache/

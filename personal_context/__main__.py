@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .automation import BACKENDS, PROVIDERS, run_task, schedule
 from .collection import discover, preview
 from .engagement import feedback, reminder, save_insights, save_report
@@ -35,6 +36,7 @@ from .store import Invalid, Store, read_json
 
 def parser() -> argparse.ArgumentParser:
     cli = argparse.ArgumentParser(prog="personal-context")
+    cli.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
     cli.add_argument("--root", type=Path, default=Path(
         os.environ.get("PERSONAL_CONTEXT_ROOT", Path.home() / ".personal-context")))
     cli.add_argument("--catalog", type=Path, default=os.environ.get("PERSONAL_CONTEXT_CATALOG"))

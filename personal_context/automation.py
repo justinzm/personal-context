@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .install import SKILLS, format_cli
 from .sources import AUTOMATION_MARKER
-from .store import REPO, Invalid, Store, atomic_text
+from .store import Invalid, Store, atomic_text, cli_script, runtime_workdir, skills_root
 
 PROVIDERS = ("codex", "claude", "antigravity")
 BACKENDS = ("orca", "standalone")
@@ -88,7 +88,7 @@ def _find_runtime_client(program: str) -> Path:
 def orca(*args: str) -> dict[str, Any]:
     program = _find_orca_cli() or os.environ.get("ORCA_CLI_COMMAND", "orca")
     try:
-        outcome = subprocess.run([program, *args, "--environment", "local", "--json"], cwd=REPO,
+        outcome = subprocess.run([program, *args, "--environment", "local", "--json"], cwd=runtime_workdir(),
                                  capture_output=True, text=True, encoding="utf-8", timeout=30, check=False)
     except subprocess.TimeoutExpired as error:
         raise Invalid("Orca 在 30 秒内未响应，请查询任务状态后重试") from error
@@ -148,7 +148,7 @@ configure().catch(() => { process.exitCode = 1; });
     try:
         result = subprocess.run(
             [node, "-e", script, str(client), record["id"], record["name"], record["workspaceId"], AUTOMATION_MARKER],
-            cwd=REPO, capture_output=True, text=True, encoding="utf-8", timeout=25, check=False,
+            cwd=runtime_workdir(), capture_output=True, text=True, encoding="utf-8", timeout=25, check=False,
         )
     except subprocess.TimeoutExpired as error:
         raise Invalid("Orca 切换聊天启动超时，请检查任务状态") from error
@@ -182,12 +182,12 @@ def _validate_timezone(zone: str | None) -> str:
 
 def build_task_prompt(store: Store, preset: str) -> str:
     skill = SKILLS[1] if preset == "daily" else SKILLS[2]
-    cli = format_cli(str(Path(sys.executable)), REPO / "pc.py", store.root)
+    cli = format_cli(str(Path(sys.executable)), cli_script(), store.root)
     if preset == "daily":
         intent = "运行每日整理并分析关联。成功或暂停时保持静默。失败时仅在本任务报告简短错误类别，不输出输入、凭证或系统日志。"
     else:
         intent = "生成周报，在本任务会话展示简短摘要和可跳过的问题，允许本人直接回复。"
-    return (f"{AUTOMATION_MARKER}\n使用 {skill}。先阅读 `{REPO / 'skills' / skill / 'SKILL.md'}`，"
+    return (f"{AUTOMATION_MARKER}\n使用 {skill}。先阅读 `{skills_root() / skill / 'SKILL.md'}`，"
             f"其中的 {{{{PC}}}} 指 `{cli}`。{intent}")
 
 
@@ -243,7 +243,7 @@ def run_task(store: Store, controls: Mapping[str, Any], preset: str, *,
     if dry_run:
         return {"dry_run": True, "task": preset, "provider": provider, "command": cmd}
     try:
-        outcome = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True,
+        outcome = subprocess.run(cmd, cwd=runtime_workdir(store.root), capture_output=True, text=True,
                                  encoding="utf-8", timeout=timeout, check=False)
     except subprocess.TimeoutExpired as error:
         raise Invalid(f"独立任务超时 ({preset}/{provider})") from error
@@ -272,7 +272,7 @@ def _launchd_plist(store: Store, preset: str, provider: str, zone: str) -> bytes
         "Label": label,
         "ProgramArguments": [
             str(Path(sys.executable)),
-            str(REPO / "pc.py"),
+            str(cli_script()),
             "--root",
             str(store.root),
             "run-task",
@@ -281,7 +281,7 @@ def _launchd_plist(store: Store, preset: str, provider: str, zone: str) -> bytes
             provider,
         ],
         "StartCalendarInterval": calendar,
-        "WorkingDirectory": str(REPO),
+        "WorkingDirectory": str(runtime_workdir(store.root)),
         "EnvironmentVariables": {"TZ": zone},
     }
     return plistlib.dumps(payload, fmt=plistlib.FMT_XML, sort_keys=True)
@@ -375,7 +375,7 @@ def standalone_schedule(store: Store, state: dict[str, Any], action: str, *,
             }
         else:
             task_name = STANDALONE_WIN_NAMES[preset]
-            tr = (f"{format_precheck_cli(str(Path(sys.executable)), REPO / 'pc.py', store.root, windows=True)} "
+            tr = (f"{format_precheck_cli(str(Path(sys.executable)), cli_script(), store.root, windows=True)} "
                   f"run-task {preset} --provider {provider}")
             create_args = ["/Create", "/F", "/TN", task_name, "/TR", tr,
                            "/SC", "DAILY" if preset == "daily" else "WEEKLY", "/ST", hour]
@@ -433,8 +433,10 @@ def schedule(store: Store, state: dict[str, Any], action: str, *, zone: str | No
     local = found.get("identity", {}).get("executionHostId")
     if local and local != "local":
         raise Invalid("调度必须与私人目录位于同一台本机")
-    cli = format_cli(str(Path(sys.executable)), REPO / "pc.py", store.root)
-    precheck_cli = format_precheck_cli(str(Path(sys.executable)), REPO / "pc.py", store.root)
+    script_path = cli_script()
+    templates_dir = skills_root()
+    cli = format_cli(str(Path(sys.executable)), script_path, store.root)
+    precheck_cli = format_precheck_cli(str(Path(sys.executable)), script_path, store.root)
     for name, preset, hour, skill in TASKS:
         recorded = tasks.get(name)
         if recorded and recorded["workspaceId"] != workspace_id:
@@ -443,7 +445,7 @@ def schedule(store: Store, state: dict[str, Any], action: str, *, zone: str | No
             intent = "运行每日整理并分析关联。成功或暂停时保持静默。失败时仅在本任务报告简短错误类别，不输出输入、凭证或系统日志。"
         else:
             intent = "生成周报，在本任务会话展示简短摘要和可跳过的问题，允许本人直接回复。"
-        prompt = (f"{AUTOMATION_MARKER}\n使用 {skill}。先阅读 `{REPO / 'skills' / skill / 'SKILL.md'}`，"
+        prompt = (f"{AUTOMATION_MARKER}\n使用 {skill}。先阅读 `{templates_dir / skill / 'SKILL.md'}`，"
                   f"其中的 {{{{PC}}}} 指 `{cli}`。{intent}")
         precheck = precheck_cli + " ready"
         keep_enabled = bool(enable and recorded and recorded["enabled"] and recorded.get("surface") == "chat")

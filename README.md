@@ -23,16 +23,47 @@ All agents share the same `~/.personal-context/` vault, project permissions, and
 | **Claude Code** | `sessions-index.json` / `history.jsonl` + `projects/<dir>/<id>.jsonl` (`CLAUDE_CONFIG_DIR`, default `~/.claude`) | `<claude_home>/CLAUDE.md`, `<claude_home>/skills/`, optional `SessionStart` hook in `settings.json` |
 | **Antigravity** | `conversation_summaries.db` + `transcript_full.jsonl` across `~/.gemini/antigravity`, `~/.gemini/antigravity-cli`, and Orca `agy-sessions/*` (`GEMINI_HOME` / `ANTIGRAVITY_HOME`) | `<antigravity_home>/GEMINI.md`, `<antigravity_home>/config/skills/` |
 
-## Quickstart
+## Quickstart with AI (Recommended)
 
-**Requirements** · macOS or native Windows (PowerShell, no WSL required), Python 3.11+, Git, and at least one supported agent (Codex, Claude Code, Antigravity, or Orca). `rg` (ripgrep) is optional — search automatically falls back to pure Python when absent. Initial Orca Chat automation setup may also require Node.js.
+Personal Context ships with an AI-ready onboarding playbook in [AI_SETUP.md](AI_SETUP.md). Instead of memorizing commands, copy this short prompt and paste it into **Codex, Claude Code, Antigravity (or an Orca chat)** — your AI will walk you through environment checks, cloning, installation, project authorization, and first-time usage step by step:
+
+```text
+Please help me install and learn Personal Context (repo: https://github.com/justinzm/personal-context ).
+First read the setup playbook at https://raw.githubusercontent.com/justinzm/personal-context/main/AI_SETUP.md (if web fetch is unavailable, git clone the repo and read AI_SETUP.md in the root). Strictly follow its privacy and human-in-the-loop rules, start from Stage 1, and always ask me before classifying projects or confirming historical batches.
+```
+
+> **Safety guardrails** (see [AI_SETUP.md](AI_SETUP.md)): the AI must never classify projects without your explicit confirmation, never skip your review before `stage confirm`, and never inspect raw agent databases directly — all reads and writes go through `pc.py`.
+
+## Examples: Master Personal Context in 5 Minutes
+
+1. **Recall past decisions across tools (with exact sources)**
+   Last week you chose a storage & auth design in **Claude Code** or **Orca**. Today in a new **Codex** or **Antigravity** session, simply ask:
+   > "What storage option did we pick for this project, and why did we rule out MongoDB? Include the original conversation source."
+   `personal-context` retrieves your confirmed choice, rejected alternatives (`memory/background/`), and verbatim evidence with timestamps and session IDs.
+
+2. **Capture a new convention or correct outdated memory on the spot**
+   > "Remember this convention: validate all API payloads with JSON Schema from now on, and correct the older note about hand-written validators."
+   The agent runs `pc.py apply --session <ID> --immediate`, records the new decision with source evidence, and marks the older note as corrected (still traceable with `--historical`).
+
+3. **Incremental updates & weekly reviews**
+   Run `$personal-context-update` to distill approved conversations (auto-deduplicated with secrets redacted), and `$personal-context-reflect` to generate `reviews/YYYY-Www.md` with cross-project patterns, counterexamples, up to 3 skippable questions, and a list of newly discovered unclassified projects waiting for your confirmation.
+
+4. **Strict privacy controls & instant undo**
+   Exclude sensitive projects (`classify '<ID>' excluded`) or single chats (`exclude '<SESSION_ID>'`), pause everything across restarts (`pause` / `resume`), or permanently purge a note (`delete '<MEMORY_ID>'`) — original transcripts remain untouched in your tools.
+
+5. **Move between machines (macOS ↔ Windows)**
+   Export a checksummed JSON bundle outside the repo (`pc.py export /outside/migration.json`), import on the new machine (`pc.py import`), run `pc.py install --target all --with-hook`, and re-confirm local project paths with `discover` + `classify`.
+
+## Manual Quickstart
+
+**Requirements** · macOS or native Windows (PowerShell, no WSL required), Python 3.11+ (stdlib only, no third-party packages required for core features), Git, and at least one supported agent (Codex, Claude Code, Antigravity, or Orca). `rg` (ripgrep) is optional — search automatically falls back to pure Python when absent. Initial Orca Chat automation setup may also require Node.js.
 
 ```sh
 git clone https://github.com/justinzm/personal-context.git
 cd personal-context
 ```
 
-Run these commands in the cloned workspace (use `python` instead of `python3` on Windows PowerShell):
+Run these commands in the cloned workspace (use `python` instead of `python3` on Windows PowerShell; open a **new chat session** after `install` for rules and skills to take effect):
 
 ```sh
 python3 pc.py init
@@ -100,7 +131,14 @@ python3 pc.py schedule install --backend standalone --provider claude --timezone
 python3 pc.py schedule status --backend standalone
 ```
 
-The daily update runs at 21:00 and the weekly review runs Sunday at 20:00 in the selected time zone.
+The daily update runs at 21:00 and the weekly review runs Sunday at 20:00 in the selected time zone. On Windows, install `tzdata` (`python -m pip install tzdata`) before running `schedule install` so IANA time zone names such as `Asia/Shanghai` are recognized.
+
+To upgrade an existing installation on any machine (preserving your `~/.personal-context/` notes and permissions):
+
+```sh
+git pull --ff-only
+python3 pc.py install --target all --with-hook
+```
 
 ## Storage, migration, and privacy
 

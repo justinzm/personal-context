@@ -23,16 +23,57 @@
 | **Claude Code** | `sessions-index.json` / `history.jsonl` + `projects/<dir>/<id>.jsonl`（`CLAUDE_CONFIG_DIR`，默认 `~/.claude`） | `<claude_home>/CLAUDE.md`、`<claude_home>/skills/`，可选 `settings.json` `SessionStart` Hook |
 | **Antigravity** | `~/.gemini/antigravity`、`~/.gemini/antigravity-cli` 及 Orca `agy-sessions/*` 的 `conversation_summaries.db` + `transcript_full.jsonl`（`GEMINI_HOME` / `ANTIGRAVITY_HOME`） | `<antigravity_home>/GEMINI.md`、`<antigravity_home>/config/skills/` |
 
-## 快速开始
+## 快速开始：让 AI 一步步帮你安装（推荐）
 
-**运行环境** · macOS 或原生 Windows（PowerShell，无需 WSL）、Python 3.11+、Git，以及至少一款支持的工具（Codex / Claude Code / Antigravity / Orca）。`rg`（ripgrep）可选，缺失时检索自动回退到纯 Python。首次配置 Orca 聊天模式定时任务时可能还需要 Node.js。
+本项目内置了专门给 AI 阅读的安装引导文件 [AI_SETUP.md](../AI_SETUP.md)。你无需手动记命令，只需复制下面任意一版**超短提示语**，发给你的 **Codex、Claude Code、Antigravity（或在 Orca 中打开的对话）**，AI 就会按严格的安全边界一步步带你完成环境检查、拉取、安装、授权与上手：
+
+### 极简版提示语（适合直接复制 / 转发分享）
+
+```text
+请帮我安装并上手 Personal Context（开源仓库：https://github.com/justinzm/personal-context ）。
+请先阅读安装引导文件：https://raw.githubusercontent.com/justinzm/personal-context/main/AI_SETUP.md （如无法直接访问网页，请先 git clone 上述仓库并读取根目录的 AI_SETUP.md），严格按里面的安全规则和步骤，从【阶段 1】开始一步步带我操作；涉及项目授权和历史确认必须先问我。
+```
+
+### 带工具说明版提示语（适合发给朋友）
+
+```text
+请把下面这段发给你的 Codex / Claude Code / Antigravity（推荐）或其他 AI 助手：
+
+帮我安装并学会使用 https://github.com/justinzm/personal-context 。请读取 https://raw.githubusercontent.com/justinzm/personal-context/main/AI_SETUP.md （若无法联网就先 git clone 后读仓库里的 AI_SETUP.md），严格遵守其中的隐私与人工确认规则，从阶段 1 开始一步步引导我完成。
+```
+
+> **AI 向导的安全边界**（详见 [AI_SETUP.md](../AI_SETUP.md)）：AI 不得替你决定 `classify` 授权范围、不得跳过人工核对直接 `stage confirm`、不得直接打开各工具原始聊天数据库；所有记忆读写均通过 `pc.py` 完成。
+
+## 实战案例：5 分钟掌握整个项目
+
+1. **跨工具找回旧决定（带原始出处）**
+   上周你在 **Claude Code**（或 Orca）里确定了存储方案，今天切换到 **Codex** 或 **Antigravity** 开启新会话，直接问：
+   > 「我们之前给这个项目选了什么存储方案？为什么当时没用 MongoDB？请给出原始对话的出处。」
+   AI 会调用 `personal-context` 查出已确认决定、当初否决的备选方案（`memory/background/`），并附上带时间戳和会话 ID 的原始依据。
+
+2. **即时记住新约定，或更正过时记忆**
+   > 「记住这个长期约定：本项目接口参数统一用 JSON Schema 校验；另外把之前那条“先手写校验函数”的旧记忆更正一下。」
+   AI 会通过 `pc.py apply --session <会话ID> --immediate` 记录新决定，并将旧记忆标记为已更正（历史演进仍可通过 `--historical` 追溯）。
+
+3. **增量整理与每周复盘**
+   使用 `personal-context-update` 自动去重并过滤密钥/口令等凭证后整理获准对话；使用 `personal-context-reflect` 生成 `reviews/YYYY-Www.md`，汇总跨项目关联、反例、最多 3 个可跳过问题，并列出待确认的新项目清单。
+
+4. **隐私边界与随时反悔**
+   敏感项目用 `classify '<项目标识>' excluded` 永久排除，单条敏感会话用 `exclude '<会话ID>'`，临时停用用 `pause` / `resume`，彻底删除单条记忆用 `delete '<记忆ID>'`（原始对话仍保存在各工具中）。
+
+5. **换电脑无缝迁移（macOS ↔ Windows）**
+   旧电脑运行 `pc.py export /项目外目录/personal-context-migration.json`，复制到新电脑后执行 `pc.py import`、`pc.py install --target all --with-hook`，再用 `discover` / `classify` 确认新机器路径即可。
+
+## 手动快速开始
+
+**运行环境** · macOS 或原生 Windows（PowerShell，无需 WSL）、Python 3.11+（核心功能仅依赖标准库，无需虚拟环境或额外安装包）、Git，以及至少一款支持的工具（Codex / Claude Code / Antigravity / Orca）。`rg`（ripgrep）可选，缺失时检索自动回退到纯 Python。首次配置 Orca 聊天模式定时任务时可能还需要 Node.js。
 
 ```sh
 git clone https://github.com/justinzm/personal-context.git
 cd personal-context
 ```
 
-在克隆后的工作区运行以下命令（Windows PowerShell 中将 `python3` 替换为 `python`）：
+在克隆后的工作区运行以下命令（Windows PowerShell 中将 `python3` 替换为 `python`；安装完成后请**新开会话**使规则与 Skill 生效）：
 
 ```sh
 python3 pc.py init
@@ -100,7 +141,14 @@ python3 pc.py schedule install --backend standalone --provider claude --timezone
 python3 pc.py schedule status --backend standalone
 ```
 
-默认在所选时区的每天 21:00 整理，每周日 20:00 复盘。
+默认在所选时区的每天 21:00 整理，每周日 20:00 复盘。在 Windows 上执行 `schedule install` 前，请先运行 `python -m pip install tzdata` 以支持 `Asia/Shanghai` 等 IANA 时区名称。
+
+若已在旧电脑安装过早期版本，升级到最新版只需在原项目目录执行（原有 `~/.personal-context/` 记忆与项目授权均完整保留）：
+
+```sh
+git pull --ff-only
+python3 pc.py install --target all --with-hook
+```
 
 ## 存储、迁移与隐私
 

@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -96,15 +97,29 @@ class Workflow(unittest.TestCase):
                 generated.append(path)
             return written
 
-        with (patch.object(Path, "write_text", fail_after_event_writes),
-              patch.object(sys, "argv", command),
-              patch.object(sys, "stdin", io.StringIO(json.dumps(proposal))),
-              contextlib.redirect_stderr(io.StringIO())):
-            previous_umask = os.umask(0o077)
-            try:
-                self.assertEqual(main(), 1)
-            finally:
-                os.umask(previous_umask)
+        old_tz = os.environ.get("TZ")
+        if os.name != "nt":
+            os.environ["TZ"] = "Asia/Shanghai"
+            if hasattr(time, "tzset"):
+                time.tzset()
+        try:
+            with (patch.object(Path, "write_text", fail_after_event_writes),
+                  patch.object(sys, "argv", command),
+                  patch.object(sys, "stdin", io.StringIO(json.dumps(proposal))),
+                  contextlib.redirect_stderr(io.StringIO())):
+                previous_umask = os.umask(0o077)
+                try:
+                    self.assertEqual(main(), 1)
+                finally:
+                    os.umask(previous_umask)
+        finally:
+            if os.name != "nt":
+                if old_tz is None:
+                    os.environ.pop("TZ", None)
+                else:
+                    os.environ["TZ"] = old_tz
+                if hasattr(time, "tzset"):
+                    time.tzset()
         self.assertGreater(len(generated), 0)
         self.assertEqual(len(list((self.root / "memory/events").glob("*.md"))), 1)
         self.assertEqual(self.run_pc("preview")["sessions"][0]["pending"], session["pending"])

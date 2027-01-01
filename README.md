@@ -3,6 +3,7 @@
 **English** · [简体中文](translations/README.zh-CN.md) · [日本語](translations/README.ja.md) · [한국어](translations/README.ko.md) · [Deutsch](translations/README.de.md) · [Español](translations/README.es.md) · [Français](translations/README.fr.md) · [Português](translations/README.pt-BR.md) · [Русский](translations/README.ru.md)
 
 [![CI](https://github.com/justinzm/personal-context/actions/workflows/ci.yml/badge.svg)](https://github.com/justinzm/personal-context/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/personal-context)](https://pypi.org/project/personal-context/)
 [![Release](https://img.shields.io/github/v/release/justinzm/personal-context)](https://github.com/justinzm/personal-context/releases)
 ![Python 3.11+ | Zero Deps](https://img.shields.io/badge/python-3.11%2B%20%7C%20zero%20deps-blue)
 ![macOS & Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-informational)
@@ -61,7 +62,7 @@ First read the setup playbook at https://raw.githubusercontent.com/justinzm/pers
 Want to inspect the generated Markdown vault in **Obsidian** or your editor before connecting any real local chat logs? Run the offline sandbox demo (makes zero network or LLM calls and never touches `~/.personal-context/`):
 
 ```sh
-python3 pc.py demo --lang en          # or, after uv/pipx install: pc demo --lang en
+uvx personal-context demo --lang en          # or from a clone: python3 pc.py demo --lang en
 ```
 
 ## Examples: Master Personal Context in 5 Minutes
@@ -91,8 +92,8 @@ python3 pc.py demo --lang en          # or, after uv/pipx install: pc demo --lan
 ### Option A: One-command install via `uv` or `pipx` (adds `pc` to your `PATH`)
 
 ```sh
-uv tool install git+https://github.com/justinzm/personal-context.git
-# or: pipx install git+https://github.com/justinzm/personal-context.git
+uv tool install personal-context
+# or: pipx install personal-context
 
 pc init --lang en
 pc install --target all --with-hook --lang en

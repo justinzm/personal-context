@@ -3,6 +3,7 @@
 [English](../README.md) · **简体中文** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md)
 
 [![CI](https://github.com/justinzm/personal-context/actions/workflows/ci.yml/badge.svg)](https://github.com/justinzm/personal-context/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/personal-context)](https://pypi.org/project/personal-context/)
 [![Release](https://img.shields.io/github/v/release/justinzm/personal-context)](https://github.com/justinzm/personal-context/releases)
 ![Python 3.11+ | Zero Deps](https://img.shields.io/badge/python-3.11%2B%20%7C%20zero%20deps-blue)
 ![macOS & Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-informational)
@@ -50,7 +51,7 @@
 本项目内置了专门给 AI 阅读的安装引导文件（中文版 [AI_SETUP.zh-CN.md](../AI_SETUP.zh-CN.md) · 英文版 [AI_SETUP.md](../AI_SETUP.md)）。如果你想在连接真实对话前**先用 3 秒预览完整的本地 Markdown 记忆库效果**（零联网、不触碰真实会话，可直接用 Obsidian 打开查看），可先运行隔离沙盒命令：
 
 ```sh
-python3 pc.py demo --lang zh          # 通过 uv/pipx 安装后可直接运行：pc demo --lang zh
+uvx personal-context demo --lang zh          # 或克隆源码后运行：python3 pc.py demo --lang zh
 ```
 
 正式安装无需手动记命令，只需复制下面任意一版**超短提示语**，发给你的 **Codex、Claude Code、Antigravity（或在 Orca 中打开的对话）**，AI 就会按严格的安全边界一步步带你完成环境检查、拉取、安装、授权与上手：
@@ -99,8 +100,8 @@ python3 pc.py demo --lang zh          # 通过 uv/pipx 安装后可直接运行�
 ### 方式 A：通过 `uv` 或 `pipx` 一键安装（自动注册 `pc` 命令）
 
 ```sh
-uv tool install git+https://github.com/justinzm/personal-context.git
-# 或：pipx install git+https://github.com/justinzm/personal-context.git
+uv tool install personal-context
+# 或：pipx install personal-context
 
 pc init
 pc install --target all --with-hook

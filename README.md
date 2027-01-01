@@ -16,13 +16,16 @@
 
 ## Why Personal Context?
 
-| Dimension | Native `CLAUDE.md` / Auto Memory | Vector DB / MCP Memory Plugins | Cloud Memory Services | **Personal Context** |
+| Dimension | Native Rules & Auto Memory<br>(`CLAUDE.md` / `.cursor/rules`) | Vector DB / Daemon MCPs<br>(e.g. `claude-mem` / OpenMemory) | Local Markdown MCPs<br>(e.g. `basic-memory` / Obsidian MCP) | **Personal Context (`v0.4.0`)** |
 | --- | --- | --- | --- | --- |
-| **Cross-agent sharing & dedup** | Locked to a single tool | Mostly single-agent hooks; duplicate turns | Requires per-agent MCP + API keys | **Shared across Claude Code, Codex, Cursor, Antigravity & Orca with message-level dedup** |
-| **Runtime dependencies** | Zero | Often requires Docker, Node, or local embeddings | External cloud account & subscription | **Python 3.11+ standard library only (`0` third-party runtime packages)** |
-| **Hallucination & attribution control** | Manual edits or uncited snippets | Black-box summaries can treat AI pitches as user choices | Similarity search without decision lineage | **Separates `user_statement`, `adopted`, `background`, and `hypothesis` with verbatim quotes** |
-| **Storage format & readability** | Single file grows noisy | Opaque binary/vector store | Hosted on third-party servers | **Layered plain Markdown (`INDEX.md` ≤ 1,500 tokens + linked notes) — open directly in Obsidian** |
-| **Privacy sandbox & undo** | No project-level collection boundary | Often records all terminal sessions | Data leaves your machine | **Read-only SQLite (`?mode=ro`), metadata-first scope, secret redaction & monotonic hard delete** |
+| **Cross-agent sharing & dedup** | Locked to a single tool | Mostly single-agent hooks; duplicate turns | Separate MCP server config per client | **Shared across Claude Code, Codex, Cursor, Antigravity & Orca with message-level dedup** |
+| **Daemon & context tax** | **`0` daemons**, but large files burn tokens every turn | Docker / Node / embedding daemons + MCP tool-schema token tax | Venv + persistent MCP server + tool-schema tokens every turn | **`0` daemons · `0` third-party deps (Python 3.11+ stdlib only); `0` token cost on local edits** |
+| **Capture model** | Manual edits or single-tool auto-append | Always-on hook compression | Only saves what the AI explicitly calls mid-chat | **Read-only (`?mode=ro`) retro-extraction across 5 agent stores + instant in-chat capture** |
+| **Hallucination & attribution control** | No speaker checks or citations | Black-box LLM summaries can store AI pitches as user choices | Relies on prompt compliance; no hard evidence-key check | **Python-enforced speaker keys isolating `user_statement`, `adopted`, `background` & `hypothesis` with verbatim quotes** |
+| **Knowledge rot & self-reflection** | Stale rules pile up until manually pruned | Old & new vector chunks mix; hard to debug retrieval | Static notes grow indefinitely without expiry or counterexamples | **Corrections move to `--historical`, `until` auto-expires temporary prefs + weekly counterexample reviews & `pc share-review` cards** |
+| **Privacy sandbox & undo** | No project-level collection boundary | Often records all terminal sessions by default | Folder-wide read/write access | **Metadata-first scope approval, pre-extraction secret redaction & monotonic hard delete (scrubs backups too)** |
+
+> **When to use what (complementary, not mutually exclusive):** Keep team-wide repository coding rules in project `CLAUDE.md` / `AGENTS.md` / `.cursor/rules`, and use a vector RAG engine if you need semantic search over 50,000 external PDFs. Use **Personal Context** when you want your **personal engineering decisions, rejected alternatives, and lessons learned** shared cleanly across all five coding assistants — 100% human-readable in Obsidian, source-cited, and daemon-free.
 
 ## What it does
 
@@ -37,7 +40,7 @@ All agents share the same `~/.personal-context/` vault, project permissions, and
 | Agent | Conversation sources | Rules & skills location |
 | --- | --- | --- |
 | **Codex** | `state_5.sqlite` + `thread_history_1.sqlite` / rollouts (`CODEX_HOME`, default `~/.codex`) | `<codex_home>/AGENTS.md`, `<codex_home>/skills/` |
-| **Orca** | `agent-session-domain.db` (automatically merged with Codex, Claude Code, and Antigravity native IDs) | Loaded via active agent |
+| **Orca** | `agent-session-domain.db` (automatically merged with Codex, Claude Code, Cursor, and Antigravity native IDs) | Loaded via active agent |
 | **Claude Code** | `sessions-index.json` / `history.jsonl` + `projects/<dir>/<id>.jsonl` (`CLAUDE_CONFIG_DIR`, default `~/.claude`) | `<claude_home>/CLAUDE.md`, `<claude_home>/skills/`, optional `SessionStart` hook in `settings.json` |
 | **Cursor** | Read-only `globalStorage/state.vscdb` (`cursorDiskKV` `composerData`/`bubbleId`), `workspaceStorage/*/state.vscdb`, and `~/.cursor/projects/*/agent-transcripts/*.jsonl` (`CURSOR_USER_DIR` / `CURSOR_HOME`) | `<cursor_home>/rules/personal-context.mdc`, `<cursor_home>/skills/` |
 | **Antigravity** | `conversation_summaries.db` + `transcript_full.jsonl` across `~/.gemini/antigravity`, `~/.gemini/antigravity-cli`, and Orca `agy-sessions/*` (`GEMINI_HOME` / `ANTIGRAVITY_HOME`) | `<antigravity_home>/GEMINI.md`, `<antigravity_home>/config/skills/` |

@@ -1,10 +1,10 @@
 ---
 name: personal-context-update
-description: Distill approved Orca, Codex, Claude Code, and Antigravity conversations into cited Markdown memories, merge immediate notes, and accumulate cross-project insights.
+description: Distill approved Orca, Codex, Claude Code, Cursor, and Antigravity conversations into cited Markdown memories, merge immediate notes, and accumulate cross-project insights.
 ---
 
 
-Read history, source messages, and memories exclusively through the `pc` CLI command. Never open raw databases, transcripts, or private backups belonging to Orca, Codex, Claude Code, or Antigravity directly.
+Read history, source messages, and memories exclusively through the `pc` CLI command. Never open raw databases, transcripts, or private backups belonging to Orca, Codex, Claude Code, Cursor, or Antigravity directly.
 
 Run `pc status` first and exit quietly if `paused` is true. Use `pc preview` (`--staged` during staged onboarding, `--limit 1` for routine incremental batches, or user-requested `--session ID` / `--days N`). Never classify projects, widen scope, or resume a paused vault unattended.
 

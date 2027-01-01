@@ -97,9 +97,9 @@ def _build_fixture_data(lang: str) -> tuple[list[dict[str, Any]], dict[str, Any]
                 ],
             },
             {
-                "id": "codex-loadtest-04",
+                "id": "cursor-loadtest-04",
                 "project": "/demo/cloud-loadtest",
-                "source": "codex",
+                "source": "cursor",
                 "messages": [
                     ("m1", "user", "2026-12-31T16:00:00+00:00",
                      "For the load-testing harness we chose a managed cloud coordinator first to simulate multi-region traffic."),
@@ -213,9 +213,9 @@ def _build_fixture_data(lang: str) -> tuple[list[dict[str, Any]], dict[str, Any]
             ],
         },
         {
-            "id": "codex-loadtest-04",
+            "id": "cursor-loadtest-04",
             "project": "/demo/cloud-loadtest",
-            "source": "codex",
+            "source": "cursor",
             "messages": [
                 ("m1", "user", "2026-12-31T16:00:00+08:00",
                  "压测调度器项目优先采用云端托管协调节点，以便直接模拟跨地域并发流量。"),
@@ -360,7 +360,7 @@ def run_demo(output: Path | None = None, *, lang: str | None = None,
         b3 = preview(state, catalog_path)
         by_sid = {s["id"]: s["messages"] for s in b3["sessions"]}
         s3 = by_sid["agy-reader-03"]
-        s4 = by_sid["codex-loadtest-04"]
+        s4 = by_sid["cursor-loadtest-04"]
         m_goal, m_hyp, m_question, m_counter = apply_memories(state, b3, {
             "snapshot": b3["snapshot"],
             "scanned": [k for s in b3["sessions"] for k in s["pending"]],
@@ -413,5 +413,6 @@ def run_demo(output: Path | None = None, *, lang: str | None = None,
             f"{cli} search {spec['historical_term']} --historical",
             f"{cli} read {m_storage}",
             f"{cli} read {report_res['id']}",
+            f"{cli} share-review {report_res['id']}",
         ],
     }

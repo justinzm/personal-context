@@ -8,17 +8,17 @@
 ![macOS & Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-informational)
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Local Markdown memory for Orca, Codex, Claude Code, and Antigravity.** Personal Context turns chats you approve into notes you can inspect, trace back to the original conversation, and bring into any new session across macOS and native Windows.
+**Local Markdown memory for Claude Code, Codex, Cursor, Antigravity, and Orca.** Personal Context turns chats you approve into notes you can inspect, trace back to the original conversation, and bring into any new session across macOS and native Windows.
 
 ![Approved chats become local Markdown notes that can be recalled in a new conversation](assets/personal-context-hero.webp)
 
-![Split-screen preview: cross-agent recall between Claude Code and Codex on the left, and an Obsidian-ready local Markdown vault on the right](assets/demo-preview.svg)
+![Animated split-screen showcase: pc demo, cited recall across Claude Code, Codex, Cursor & Antigravity, and privacy-safe weekly review cards](assets/demo-preview.gif)
 
 ## Why Personal Context?
 
 | Dimension | Native `CLAUDE.md` / Auto Memory | Vector DB / MCP Memory Plugins | Cloud Memory Services | **Personal Context** |
 | --- | --- | --- | --- | --- |
-| **Cross-agent sharing & dedup** | Locked to a single tool | Mostly single-agent hooks; duplicate turns | Requires per-agent MCP + API keys | **Shared across Claude Code, Codex, Antigravity & Orca with message-level dedup** |
+| **Cross-agent sharing & dedup** | Locked to a single tool | Mostly single-agent hooks; duplicate turns | Requires per-agent MCP + API keys | **Shared across Claude Code, Codex, Cursor, Antigravity & Orca with message-level dedup** |
 | **Runtime dependencies** | Zero | Often requires Docker, Node, or local embeddings | External cloud account & subscription | **Python 3.11+ standard library only (`0` third-party runtime packages)** |
 | **Hallucination & attribution control** | Manual edits or uncited snippets | Black-box summaries can treat AI pitches as user choices | Similarity search without decision lineage | **Separates `user_statement`, `adopted`, `background`, and `hypothesis` with verbatim quotes** |
 | **Storage format & readability** | Single file grows noisy | Opaque binary/vector store | Hosted on third-party servers | **Layered plain Markdown (`INDEX.md` ≤ 1,500 tokens + linked notes) — open directly in Obsidian** |
@@ -26,9 +26,9 @@
 
 ## What it does
 
-- **Recall decisions across tools.** Find earlier choices made in Orca, Codex, Claude Code, or Antigravity and trace them back to the exact conversation.
+- **Recall decisions across tools.** Find earlier choices made in Claude Code, Codex, Cursor, Antigravity, or Orca and trace them back to the exact conversation.
 - **Keep notes current without duplicates.** Save durable decisions and corrections, automatically deduplicate Orca-hosted and native transcripts, and collect new messages incrementally.
-- **Review patterns & migrate anywhere.** Get weekly reviews with evidence and optional questions, and move your vault between macOS and Windows with a portable checksummed JSON bundle.
+- **Review patterns, share privacy-safe digests & migrate anywhere.** Get weekly reviews with counterexamples, export zero-leakage SVG/Markdown summary cards (`pc share-review`), and move your vault between macOS and Windows with a portable checksummed JSON bundle.
 
 ## Supported Agents
 
@@ -39,6 +39,7 @@ All agents share the same `~/.personal-context/` vault, project permissions, and
 | **Codex** | `state_5.sqlite` + `thread_history_1.sqlite` / rollouts (`CODEX_HOME`, default `~/.codex`) | `<codex_home>/AGENTS.md`, `<codex_home>/skills/` |
 | **Orca** | `agent-session-domain.db` (automatically merged with Codex, Claude Code, and Antigravity native IDs) | Loaded via active agent |
 | **Claude Code** | `sessions-index.json` / `history.jsonl` + `projects/<dir>/<id>.jsonl` (`CLAUDE_CONFIG_DIR`, default `~/.claude`) | `<claude_home>/CLAUDE.md`, `<claude_home>/skills/`, optional `SessionStart` hook in `settings.json` |
+| **Cursor** | Read-only `globalStorage/state.vscdb` (`cursorDiskKV` `composerData`/`bubbleId`), `workspaceStorage/*/state.vscdb`, and `~/.cursor/projects/*/agent-transcripts/*.jsonl` (`CURSOR_USER_DIR` / `CURSOR_HOME`) | `<cursor_home>/rules/personal-context.mdc`, `<cursor_home>/skills/` |
 | **Antigravity** | `conversation_summaries.db` + `transcript_full.jsonl` across `~/.gemini/antigravity`, `~/.gemini/antigravity-cli`, and Orca `agy-sessions/*` (`GEMINI_HOME` / `ANTIGRAVITY_HOME`) | `<antigravity_home>/GEMINI.md`, `<antigravity_home>/config/skills/` |
 
 ## Quickstart with AI (Recommended)
@@ -71,8 +72,8 @@ python3 pc.py demo --lang en          # or, after uv/pipx install: pc demo --lan
    > "Remember this convention: validate all API payloads with JSON Schema from now on, and correct the older note about hand-written validators."
    The agent runs `pc.py apply --session <ID> --immediate`, records the new decision with source evidence, and marks the older note as corrected (still traceable with `--historical`).
 
-3. **Incremental updates & weekly reviews**
-   Run `$personal-context-update` to distill approved conversations (auto-deduplicated with secrets redacted), and `$personal-context-reflect` to generate `reviews/YYYY-Www.md` with cross-project patterns, counterexamples, up to 3 skippable questions, and a list of newly discovered unclassified projects waiting for your confirmation.
+3. **Incremental updates, weekly reviews & shareable summary cards**
+   Run `$personal-context-update` to distill approved conversations (auto-deduplicated with secrets redacted), and `$personal-context-reflect` to generate `reviews/YYYY-Www.md` with cross-project patterns, counterexamples, and up to 3 skippable questions. Want to share your weekly AI collaboration stats without exposing any private project names, paths, or raw quotes? Run `pc share-review --output ~/weekly-card.svg` to export a standalone `1200x630` SVG card and Markdown summary.
 
 4. **Strict privacy controls & instant undo**
    Exclude sensitive projects (`classify '<ID>' excluded`) or single chats (`exclude '<SESSION_ID>'`), pause everything across restarts (`pause` / `resume`), or permanently purge a note (`delete '<MEMORY_ID>'`) — original transcripts remain untouched in your tools.
@@ -112,7 +113,7 @@ python3 pc.py install --target all --with-hook --lang en
 python3 pc.py discover
 ```
 
-`install` supports `--target codex|claude|antigravity|all` (default: `codex`), `--lang en|zh` (selects English or Simplified Chinese skill manifests, dispatch rules, hooks, and rendered Markdown headings), and custom directories via `--codex-home`, `--claude-home`, and `--antigravity-home`. Passing `--with-hook` registers a `SessionStart` hook in Claude Code's `settings.json` so standalone Claude Code sessions receive their current `session_id` for immediate capture and reminders (existing instructions and hooks are preserved).
+`install` supports `--target codex|claude|cursor|antigravity|all` (default: `codex`), `--lang en|zh` (selects English or Simplified Chinese skill manifests, dispatch rules, hooks, and rendered Markdown headings), and custom directories via `--codex-home`, `--claude-home`, `--cursor-home`, and `--antigravity-home`. Passing `--with-hook` registers a `SessionStart` hook in Claude Code's `settings.json` so standalone Claude Code sessions receive their current `session_id` for immediate capture and reminders (existing instructions, Cursor `.mdc` rules, and hooks are preserved).
 
 ### Choose what to include
 

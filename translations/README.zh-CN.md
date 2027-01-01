@@ -8,17 +8,17 @@
 ![macOS & Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-informational)
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](../LICENSE)
 
-**为 Orca、Codex、Claude Code 与 Antigravity 提供本地 Markdown 记忆。** Personal Context 把你授权的对话整理成可查阅的笔记，保留原始对话出处，并在 macOS 与原生 Windows 的新会话中跨工具按需找回。
+**为 Claude Code、Codex、Cursor、Antigravity 与 Orca 提供本地 Markdown 记忆。** Personal Context 把你授权的对话整理成可查阅的笔记，保留原始对话出处，并在 macOS 与原生 Windows 的新会话中跨工具按需找回。
 
 ![获准的对话整理成本地 Markdown 笔记，并在新会话中找回](../assets/personal-context-hero.webp)
 
-![分屏实机效果预览：左侧从 Claude Code 到 Codex 带出处找回旧决定，右侧为 Obsidian 可直开的本地 Markdown 记忆库](../assets/demo-preview.svg)
+![动态分屏实机演示：3 秒沙盒生成、五端原话出处召回与零路径外泄的每周认知复盘分享卡](../assets/demo-preview.gif)
 
 ## 为什么选择 Personal Context？
 
 | 对比维度 | 原生 `CLAUDE.md` / Auto Memory | 向量库 / MCP 记忆插件 | 云端记忆服务 | **Personal Context** |
 | --- | --- | --- | --- | --- |
-| **跨工具互通与去重** | 绑定单一工具，切到 Codex 即失忆 | 多为单端 Hook，双端打开易重复 | 需各端配 MCP 与云端 Key | **Claude Code / Codex / Antigravity / Orca 四端共享，消息级幂等去重** |
+| **跨工具互通与去重** | 绑定单一工具，切到 Codex 即失忆 | 多为单端 Hook，双端打开易重复 | 需各端配 MCP 与云端 Key | **Claude Code / Codex / Cursor / Antigravity / Orca 五端共享，消息级幂等去重** |
 | **运行时依赖与成本** | 零依赖 | 常需 Docker / Node / Embedding 模型 | 依赖外部云服务与订阅 | **仅 Python 3.11+ 标准库，0 第三方运行时包，复用现有编程 Agent** |
 | **防幻觉与出处追溯** | 手工维护或无出处简记 | 黑盒压缩摘要，易把 AI 建议当本人决定 | 向量相似召回，缺演进链 | **严格区分「本人采纳 vs 讨论背景 vs 待验证推断」，每条必带原话出处** |
 | **数据形态与可读性** | 单文件易膨胀爆上下文 | 二进制库，难以人工审阅编辑 | 托管在外部服务器 | **分层纯文本 Markdown（≤1500 token 索引 + 详情），可直接用 Obsidian 打开** |
@@ -32,13 +32,14 @@
 
 ## 支持的工具
 
-四端共用同一份 `~/.personal-context/` 私人目录、项目授权与排除/删除规则：
+五端共用同一份 `~/.personal-context/` 私人目录、项目授权与排除/删除规则：
 
 | 工具 | 会话元数据与正文来源 | 规则与 Skill 安装位置 |
 | --- | --- | --- |
 | **Codex** | `state_5.sqlite` + `thread_history_1.sqlite` / rollout（`CODEX_HOME`，默认 `~/.codex`） | `<codex_home>/AGENTS.md`、`<codex_home>/skills/` |
-| **Orca** | `agent-session-domain.db`（自动按原生 ID 与 Codex、Claude Code、Antigravity 合并去重） | 随当前 Agent 加载 |
+| **Orca** | `agent-session-domain.db`（自动按原生 ID 与 Codex、Claude Code、Cursor、Antigravity 合并去重） | 随当前 Agent 加载 |
 | **Claude Code** | `sessions-index.json` / `history.jsonl` + `projects/<dir>/<id>.jsonl`（`CLAUDE_CONFIG_DIR`，默认 `~/.claude`） | `<claude_home>/CLAUDE.md`、`<claude_home>/skills/`，可选 `settings.json` `SessionStart` Hook |
+| **Cursor** | 只读读取 `globalStorage/state.vscdb`（`cursorDiskKV` `composerData`/`bubbleId`）、`workspaceStorage/*/state.vscdb` 与 `~/.cursor/projects/*/agent-transcripts/*.jsonl`（`CURSOR_USER_DIR` / `CURSOR_HOME`） | `<cursor_home>/rules/personal-context.mdc`、`<cursor_home>/skills/` |
 | **Antigravity** | `~/.gemini/antigravity`、`~/.gemini/antigravity-cli` 及 Orca `agy-sessions/*` 的 `conversation_summaries.db` + `transcript_full.jsonl`（`GEMINI_HOME` / `ANTIGRAVITY_HOME`） | `<antigravity_home>/GEMINI.md`、`<antigravity_home>/config/skills/` |
 
 ## 快速开始：让 AI 一步步帮你安装（推荐）
@@ -79,8 +80,8 @@ python3 pc.py demo --lang zh          # 通过 uv/pipx 安装后可直接运行�
    > 「记住这个长期约定：本项目接口参数统一用 JSON Schema 校验；另外把之前那条“先手写校验函数”的旧记忆更正一下。」
    AI 会通过 `pc.py apply --session <会话ID> --immediate` 记录新决定，并将旧记忆标记为已更正（历史演进仍可通过 `--historical` 追溯）。
 
-3. **增量整理与每周复盘**
-   使用 `personal-context-update` 自动去重并过滤密钥/口令等凭证后整理获准对话；使用 `personal-context-reflect` 生成 `reviews/YYYY-Www.md`，汇总跨项目关联、反例、最多 3 个可跳过问题，并列出待确认的新项目清单。
+3. **增量整理、每周复盘与脱敏分享卡片**
+   使用 `personal-context-update` 自动去重并过滤密钥/口令等凭证后整理获准对话；使用 `personal-context-reflect` 生成 `reviews/YYYY-Www.md`，汇总跨项目关联、反例与最多 3 个可跳过问题。若想晒出本周 AI 协作复盘统计而不暴露任何项目路径与原话，可运行 `pc share-review --output ~/weekly-card.svg` 导出独立 SVG 社交分享卡与 Markdown 摘要。
 
 4. **隐私边界与随时反悔**
    敏感项目用 `classify '<项目标识>' excluded` 永久排除，单条敏感会话用 `exclude '<会话ID>'`，临时停用用 `pause` / `resume`，彻底删除单条记忆用 `delete '<记忆ID>'`（原始对话仍保存在各工具中）。
@@ -120,7 +121,7 @@ python3 pc.py install --target all --with-hook
 python3 pc.py discover
 ```
 
-`install` 支持 `--target codex|claude|antigravity|all`（默认 `codex`）、`--lang zh|en`（默认 `zh`，可切换中英双语 Skill、全局规则、Hook 与 Markdown 渲染标题），并可用 `--codex-home`、`--claude-home`、`--antigravity-home` 指定配置目录。附加 `--with-hook` 会在 Claude Code 的 `settings.json` 注册 `SessionStart` Hook，为独立终端运行的 Claude Code 注入当前 `session_id` 以支持即时记录与提醒（原有全局指令与 Hook 均会保留）。
+`install` 支持 `--target codex|claude|cursor|antigravity|all`（默认 `codex`）、`--lang zh|en`（默认 `zh`，可切换中英双语 Skill、全局规则、Hook 与 Markdown 渲染标题），并可用 `--codex-home`、`--claude-home`、`--cursor-home`、`--antigravity-home` 指定配置目录。附加 `--with-hook` 会在 Claude Code 的 `settings.json` 注册 `SessionStart` Hook，为独立终端运行的 Claude Code 注入当前 `session_id` 以支持即时记录与提醒（原有全局指令、Cursor `.mdc` 规则与 Hook 均会保留）。
 
 ### 设置采集范围
 

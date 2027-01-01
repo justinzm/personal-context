@@ -394,26 +394,32 @@ class LiveSourceFormats(unittest.TestCase):
         initial = "# 已有 Gemini 规则\n\n保持原样\n".encode()
         rules.write_bytes(initial)
         claude_home = self.home / ".claude"
+        cursor_home = self.home / ".cursor"
 
         res = self.pc("install", "--target", "all",
                       "--codex-home", str(self.codex),
                       "--claude-home", str(claude_home),
-                      "--antigravity-home", str(ag_home))
+                      "--antigravity-home", str(ag_home),
+                      "--cursor-home", str(cursor_home))
         self.assertTrue(res["installed"])
-        self.assertEqual(set(res["targets"].keys()), {"codex", "claude", "antigravity"})
+        self.assertEqual(set(res["targets"].keys()), {"codex", "claude", "antigravity", "cursor"})
         self.assertTrue(rules.read_bytes().startswith(initial))
         self.assertEqual(len(list((ag_home / "config/skills").glob("*/SKILL.md"))), 3)
         self.assertEqual(len(list((claude_home / "skills").glob("*/SKILL.md"))), 3)
         self.assertEqual(len(list((self.codex / "skills").glob("*/SKILL.md"))), 3)
+        self.assertEqual(len(list((cursor_home / "skills").glob("*/SKILL.md"))), 3)
+        self.assertTrue((cursor_home / "rules/personal-context.mdc").is_file())
 
         self.pc("uninstall", "--target", "all",
                 "--codex-home", str(self.codex),
                 "--claude-home", str(claude_home),
-                "--antigravity-home", str(ag_home))
+                "--antigravity-home", str(ag_home),
+                "--cursor-home", str(cursor_home))
         self.assertEqual(rules.read_bytes(), initial)
         self.assertEqual(list((ag_home / "config/skills").glob("*/SKILL.md")), [])
         self.assertFalse((claude_home / "CLAUDE.md").exists())
         self.assertFalse((self.codex / "AGENTS.md").exists())
+        self.assertFalse((cursor_home / "rules/personal-context.mdc").exists())
 
     def test_claude_session_start_hook_install_runtime_and_uninstall(self):
         claude_home = self.home / ".claude"
@@ -451,6 +457,202 @@ class LiveSourceFormats(unittest.TestCase):
         cleaned = json.loads(settings.read_text(encoding="utf-8"))
         self.assertEqual(cleaned["outputStyle"], "concise")
         self.assertEqual(cleaned["hooks"]["SessionStart"], existing["hooks"]["SessionStart"])
+
+    def test_cursor_vscdb_composer_kv_legacy_chat_transcripts_and_install(self):
+        from personal_context.sources import _normalize_cursor_slug
+
+        now_dt = datetime.now().astimezone()
+        now_ms = int(now_dt.timestamp() * 1000)
+
+        cursor_user = (
+            self.home / "AppData/Roaming/Cursor/User"
+            if os.name == "nt"
+            else self.home / "Library/Application Support/Cursor/User"
+        )
+        global_dir = cursor_user / "globalStorage"
+        ws_dir = cursor_user / "workspaceStorage" / "hash-alpha-01"
+        global_dir.mkdir(parents=True)
+        ws_dir.mkdir(parents=True)
+
+        proj_alpha = self.home / "cursor-hyphen-repo"
+        proj_alpha.mkdir()
+        proj_alpha_str = str(proj_alpha.resolve())
+        (ws_dir / "workspace.json").write_text(
+            json.dumps({"folder": proj_alpha.resolve().as_uri()}),
+            encoding="utf-8",
+        )
+
+        comp_kv_id = "cursor-comp-kv-01"
+        comp_ws_id = "cursor-comp-ws-02"
+        chat_tab_id = "cursor-chat-tab-03"
+        empty_comp_id = "cursor-comp-empty-04"
+
+        with contextlib.closing(sqlite3.connect(global_dir / "state.vscdb")) as db, db:
+            db.execute("CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value TEXT)")
+            db.execute(
+                "INSERT INTO cursorDiskKV VALUES (?, ?)",
+                (
+                    f"composerData:{comp_kv_id}",
+                    json.dumps({
+                        "composerId": comp_kv_id,
+                        "lastUpdatedAt": now_ms,
+                        "fullConversationHeadersOnly": [
+                            {"bubbleId": "b-user-1", "type": 1},
+                            {"bubbleId": "b-thought", "type": 2},
+                            {"bubbleId": "b-ai-2", "type": 2},
+                        ],
+                    }),
+                ),
+            )
+            db.executemany(
+                "INSERT INTO cursorDiskKV VALUES (?, ?)",
+                [
+                    (
+                        f"bubbleId:{comp_kv_id}:b-ai-2",
+                        json.dumps({
+                            "type": 2,
+                            "text": "Adopted read-only SQLite WAL inspection.",
+                            "createdAt": now_ms + 2000,
+                        }),
+                    ),
+                    (
+                        f"bubbleId:{comp_kv_id}:b-thought",
+                        json.dumps({
+                            "type": 2,
+                            "isThought": True,
+                            "text": "Internal reasoning block",
+                            "createdAt": now_ms + 1000,
+                        }),
+                    ),
+                    (
+                        f"bubbleId:{comp_kv_id}:b-user-1",
+                        json.dumps({
+                            "type": 1,
+                            "rawText": "<user_query>\nKeep Cursor SQLite strictly read-only.\n</user_query>",
+                            "createdAt": now_ms,
+                        }),
+                    ),
+                ],
+            )
+
+        with contextlib.closing(sqlite3.connect(ws_dir / "state.vscdb")) as db, db:
+            db.execute("CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT)")
+            db.execute(
+                "INSERT INTO ItemTable VALUES ('composer.composerData', ?)",
+                (
+                    json.dumps({
+                        "allComposers": [
+                            {"composerId": comp_kv_id, "lastUpdatedAt": now_ms},
+                            {"composerId": empty_comp_id, "lastUpdatedAt": now_ms},
+                            {
+                                "composerId": comp_ws_id,
+                                "lastUpdatedAt": now_ms - 5000,
+                                "conversation": [
+                                    {"bubbleId": "w1", "type": 1, "text": "Inline workspace composer turn"},
+                                    {"bubbleId": "w2", "type": 2, "text": "Inline workspace assistant reply"},
+                                ],
+                            },
+                        ],
+                    }),
+                ),
+            )
+            db.execute(
+                "INSERT INTO ItemTable VALUES ('workbench.panel.aichat.view.aichat.chatdata', ?)",
+                (
+                    json.dumps({
+                        "tabs": [{
+                            "tabId": chat_tab_id,
+                            "lastSendTime": now_ms - 9000,
+                            "bubbles": [
+                                {"id": "c1", "type": "user", "initText": "Legacy Cursor chat question"},
+                                {"id": "c2", "type": "ai", "rawText": "Legacy Cursor chat answer"},
+                            ],
+                        }],
+                    }),
+                ),
+            )
+
+        # Also create ~/.cursor/projects/<slug>/agent-transcripts/<sid>/<sid>.jsonl for a second project
+        proj_beta = self.home / "cursor-cli-beta"
+        proj_beta.mkdir()
+        proj_beta_str = str(proj_beta.resolve())
+        slug_beta = _normalize_cursor_slug(proj_beta_str)
+        at_dir = self.home / ".cursor/projects" / slug_beta / "agent-transcripts"
+        cli_sid = "cursor-agent-jsonl-05"
+        (at_dir / cli_sid).mkdir(parents=True)
+        (at_dir / cli_sid / f"{cli_sid}.jsonl").write_text(
+            "\n".join([
+                json.dumps({
+                    "role": "user",
+                    "message": {"content": [{"type": "text", "text": "<user_query>\nPrefer stdlib GIF89a encoder.\n</user_query>"}]},
+                }),
+                json.dumps({
+                    "role": "assistant",
+                    "message": {"content": [
+                        {"type": "tool_use", "name": "Shell", "input": {"cmd": "pytest"}},
+                        {"type": "text", "text": "Verified pure-stdlib LZW bitstream."},
+                    ]},
+                }),
+            ]) + "\n",
+            encoding="utf-8",
+        )
+        # Subagent transcripts under subagents/ must be ignored
+        (at_dir / "subagents").mkdir(parents=True)
+        (at_dir / "subagents" / "sub-1.jsonl").write_text(
+            json.dumps({"role": "user", "text": "Should not be discovered"}) + "\n",
+            encoding="utf-8",
+        )
+
+        discovered = {item["project"]: item["sessions"] for item in self.pc("discover")}
+        self.assertEqual(discovered.get(proj_alpha_str), 3)
+        self.assertEqual(discovered.get(proj_beta_str), 1)
+
+        self.pc("classify", proj_alpha_str, "personal")
+        self.pc("classify", proj_beta_str, "personal")
+
+        kv_batch = self.pc("preview", "--session", comp_kv_id)
+        self.assertEqual(
+            [(m["role"], m["text"]) for m in kv_batch["sessions"][0]["messages"]],
+            [
+                ("user", "Keep Cursor SQLite strictly read-only."),
+                ("assistant", "Adopted read-only SQLite WAL inspection."),
+            ],
+        )
+
+        ws_batch = self.pc("preview", "--session", comp_ws_id)
+        self.assertEqual(len(ws_batch["sessions"][0]["messages"]), 2)
+
+        chat_batch = self.pc("preview", "--session", chat_tab_id)
+        self.assertEqual(
+            [(m["role"], m["text"]) for m in chat_batch["sessions"][0]["messages"]],
+            [
+                ("user", "Legacy Cursor chat question"),
+                ("assistant", "Legacy Cursor chat answer"),
+            ],
+        )
+
+        cli_batch = self.pc("preview", "--session", cli_sid)
+        self.assertEqual(
+            [(m["role"], m["text"]) for m in cli_batch["sessions"][0]["messages"]],
+            [
+                ("user", "Prefer stdlib GIF89a encoder."),
+                ("assistant", "Verified pure-stdlib LZW bitstream."),
+            ],
+        )
+
+        # Verify non-destructive Cursor .mdc rule installation alongside user rules
+        cursor_cfg = self.home / ".cursor"
+        user_rule = cursor_cfg / "rules" / "team-style.mdc"
+        user_rule.parent.mkdir(parents=True, exist_ok=True)
+        user_rule.write_text("---\nalwaysApply: true\n---\nKeep functions concise.\n", encoding="utf-8")
+
+        self.pc("install", "--target", "cursor", "--cursor-home", str(cursor_cfg))
+        mdc = cursor_cfg / "rules" / "personal-context.mdc"
+        self.assertTrue(mdc.read_text(encoding="utf-8").startswith("---\ndescription:"))
+        self.assertTrue(user_rule.is_file())
+        self.pc("uninstall", "--target", "cursor", "--cursor-home", str(cursor_cfg))
+        self.assertFalse(mdc.exists())
+        self.assertTrue(user_rule.is_file())
 
 
 if __name__ == "__main__":

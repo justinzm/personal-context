@@ -1,7 +1,7 @@
 # Personal Context · AI-Guided Setup & Onboarding Playbook
 
 > **English** · [简体中文](AI_SETUP.zh-CN.md)
-> This playbook is designed for AI coding assistants (**Codex, Claude Code, Antigravity, Orca**, or other AI agents) to walk a user through installing, authorizing, and using Personal Context step by step.
+> This playbook is designed for AI coding assistants (**Codex, Claude Code, Cursor, Antigravity, Orca**, or other AI agents) to walk a user through installing, authorizing, and using Personal Context step by step.
 > Open-source repository: `https://github.com/justinzm/personal-context`
 
 ---
@@ -11,7 +11,7 @@
 0. **Match the user's language**: Always converse with the user in the language they used to message you. Pass `--lang en` when configuring for English users (recommended international default for English sessions) or `--lang zh` for Chinese users (see [AI_SETUP.zh-CN.md](AI_SETUP.zh-CN.md)).
 1. **Never decide privacy scope on the user's behalf**: Before running `classify`, `exclude`, or `allow-session`, always run `discover` first, present the discovered projects and session counts clearly, and **wait for explicit user confirmation on each item**.
 2. **Never skip human review**: During staged historical imports, always show the distilled memory summaries and verbatim citations to the user and **wait for explicit approval** before running `stage confirm`.
-3. **Never inspect raw agent chat databases directly**: All conversation discovery, transcript reads, searches, and memory writes must go exclusively through `pc` / `pc.py`. Never open raw databases or JSONL logs under `~/.codex`, `~/.claude`, `~/.gemini`, or Orca directories directly.
+3. **Never inspect raw agent chat databases directly**: All conversation discovery, transcript reads, searches, and memory writes must go exclusively through `pc` / `pc.py`. Never open raw databases or JSONL logs under `~/.codex`, `~/.claude`, `~/.cursor`, `~/.gemini`, or Cursor/Orca directories directly.
 4. **Proceed one stage at a time**: After each stage, summarize what succeeded and state clearly what decision or confirmation is needed next.
 5. **Fallback when terminal execution is unavailable**: If you cannot run local shell commands directly, give the user copy-pasteable commands for their OS (`macOS` vs `Windows PowerShell`) and wait for their pasted output before continuing.
 
@@ -37,7 +37,7 @@ Show the user the generated `INDEX.md` preview, point out that they can open the
      - macOS: `python3 --version`
      - Windows: `python --version` (or `py -3 --version`; avoid the Microsoft Store `python3` stub and use `python` consistently).
    - **Git**: `git --version`.
-   - **Installed coding agents**: Check which of Codex (`~/.codex`), Claude Code (`~/.claude`), Antigravity (`~/.gemini`), or Orca are present on the machine.
+   - **Installed coding agents**: Check which of Codex (`~/.codex`), Claude Code (`~/.claude`), Cursor (`~/.cursor` or Cursor `User/workspaceStorage`), Antigravity (`~/.gemini`), or Orca are present on the machine.
 2. Offer two installation methods (core runtime uses **only the Python 3.11+ standard library** with zero third-party runtime packages):
    - **Option A — One-command CLI tool install via `uv` or `pipx` (Recommended if `uv` or `pipx` is installed)**:
      ```sh
@@ -66,13 +66,13 @@ Show the user the generated `INDEX.md` preview, point out that they can open the
      ```
      Remind them to delete the temporary plaintext bundle after verification.
 
-2. Install the global dispatch rule and three skills for the user's active tools (existing `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `settings.json` hooks are preserved):
-   - Target a single agent (`--target codex`, `--target claude`, `--target antigravity`) or all (`--target all`).
+2. Install the global dispatch rule and three skills for the user's active tools (existing `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, Cursor `.mdc` rules, and `settings.json` hooks are preserved):
+   - Target a single agent (`--target codex`, `--target claude`, `--target cursor`, `--target antigravity`) or all (`--target all`).
    - Include `--with-hook` if **Claude Code** is used so standalone Claude Code sessions receive their `session_id` via `SessionStart`:
      ```sh
      pc install --target all --with-hook --lang en
      ```
-   - Custom config homes can be passed via `--codex-home`, `--claude-home`, or `--antigravity-home`.
+   - Custom config homes can be passed via `--codex-home`, `--claude-home`, `--cursor-home`, or `--antigravity-home`.
 
 3. **Important reminder**: Tell the user that **a new chat session** must be opened after `install` for the global rule and three skills to load.
 

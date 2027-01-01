@@ -4,8 +4,8 @@
     "name": "justinzm"
   },
   "metadata": {
-    "description": "Local-first Markdown memory shared across Claude Code, Codex, Antigravity, and Orca.",
-    "version": "0.3.1"
+    "description": "Local-first Markdown memory shared across Claude Code, Codex, Cursor, Antigravity, and Orca.",
+    "version": "0.4.0"
   },
   "plugins": [
     {
@@ -20,6 +20,7 @@
         "obsidian",
         "local-first",
         "codex",
+        "cursor",
         "claude-code"
       ]
     }

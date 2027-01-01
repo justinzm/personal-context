@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "personal-context"
-version = "0.3.1"
-description = "Local-first Markdown memory shared across Claude Code, Codex, Antigravity, and Orca."
+version = "0.4.0"
+description = "Local-first Markdown memory shared across Claude Code, Codex, Cursor, Antigravity, and Orca."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
@@ -15,6 +15,7 @@ authors = [
 keywords = [
   "claude-code",
   "codex",
+  "cursor",
   "antigravity",
   "orca",
   "ai-agents",

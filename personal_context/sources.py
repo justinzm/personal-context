@@ -12,9 +12,10 @@ from typing import Any
 from urllib.parse import unquote, urlparse
 
 AUTOMATION_MARKER = "PERSONAL_CONTEXT_AUTOMATION"
-NATIVE_PROVIDERS = frozenset({"codex", "claude", "antigravity"})
+NATIVE_PROVIDERS = frozenset({"codex", "claude", "antigravity", "cursor"})
 _CLAUDE_ORCA_BLOCK_RE = re.compile(r"^claude:[^:]+:block:([^:]+):\d+$")
 _ANTIGRAVITY_STEP_RE = re.compile(r'message:\["(step-\d+)"')
+_CURSOR_USER_QUERY_RE = re.compile(r"^\s*<user_query>\s*(.*?)\s*</user_query>\s*$", re.DOTALL)
 
 
 @dataclass
@@ -409,6 +410,377 @@ def antigravity_inventory(root: Path, *, windows: bool | None = None) -> list[Se
     return result
 
 
+def cursor_user_dirs(*, windows: bool | None = None, home: Path | None = None,
+                     env: Mapping[str, str] | None = None) -> list[Path]:
+    is_windows = os.name == "nt" if windows is None else windows
+    base_home = Path.home() if home is None else home
+    environ = os.environ if env is None else env
+    candidates: list[Path] = []
+    configured = environ.get("CURSOR_USER_DIR")
+    if configured:
+        candidates.append(Path(configured).expanduser())
+    if is_windows:
+        appdata = environ.get("APPDATA")
+        if appdata:
+            candidates.append(Path(appdata) / "Cursor/User")
+        candidates.append(base_home / "AppData/Roaming/Cursor/User")
+    else:
+        candidates.append(base_home / "Library/Application Support/Cursor/User")
+        candidates.append(base_home / ".config/Cursor/User")
+    seen: set[Path] = set()
+    result: list[Path] = []
+    for path in candidates:
+        if path.is_dir():
+            resolved = path.resolve()
+            if resolved not in seen:
+                seen.add(resolved)
+                result.append(resolved)
+    return result
+
+
+def cursor_homes(*, home: Path | None = None, env: Mapping[str, str] | None = None) -> list[Path]:
+    base_home = Path.home() if home is None else home
+    environ = os.environ if env is None else env
+    configured = environ.get("CURSOR_HOME") or environ.get("CURSOR_CONFIG_DIR")
+    candidates = [Path(configured).expanduser(), base_home / ".cursor"] if configured else [base_home / ".cursor"]
+    seen: set[Path] = set()
+    result: list[Path] = []
+    for path in candidates:
+        if path.is_dir():
+            resolved = path.resolve()
+            if resolved not in seen:
+                seen.add(resolved)
+                result.append(resolved)
+    return result
+
+
+def _normalize_cursor_slug(value: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9]+", "-", value).strip("-").lower()
+
+
+def _resolve_cursor_project_slug(slug: str, *, windows: bool | None = None) -> str | None:
+    is_windows = os.name == "nt" if windows is None else windows
+    tokens = [part for part in slug.strip("-").split("-") if part]
+    if not tokens or len(tokens) > 32:
+        return None
+    if is_windows:
+        if len(tokens[0]) != 1 or not tokens[0].isalpha():
+            return None
+        if os.name != "nt":
+            return None
+        root = Path(f"{tokens[0].upper()}:\\")
+        start_idx = 1
+    else:
+        if os.name == "nt":
+            return None
+        root = Path("/")
+        start_idx = 0
+    if not root.is_dir():
+        return None
+
+    failed: set[tuple[str, int]] = set()
+
+    def _walk(current: Path, idx: int) -> Path | None:
+        if idx == len(tokens):
+            return current
+        state_key = (str(current), idx)
+        if state_key in failed:
+            return None
+        max_end = min(len(tokens), idx + 8)
+        for end in range(max_end, idx, -1):
+            candidate = current / "-".join(tokens[idx:end])
+            if candidate.is_dir():
+                resolved = _walk(candidate, end)
+                if resolved is not None:
+                    return resolved
+        try:
+            children = [entry for entry in current.iterdir() if entry.is_dir()]
+        except OSError:
+            failed.add(state_key)
+            return None
+        prefix = tokens[idx].lower()
+        by_norm: dict[str, list[Path]] = {}
+        for child in children:
+            norm = _normalize_cursor_slug(child.name)
+            if norm.startswith(prefix):
+                by_norm.setdefault(norm, []).append(child)
+        for end in range(max_end, idx, -1):
+            target_norm = "-".join(tokens[idx:end]).lower()
+            for child in sorted(by_norm.get(target_norm, ())):
+                resolved = _walk(child, end)
+                if resolved is not None:
+                    return resolved
+        failed.add(state_key)
+        return None
+
+    matched = _walk(root, start_idx)
+    return str(matched) if matched is not None else None
+
+
+def _cursor_workspace_project(ws_dir: Path, *, windows: bool | None = None) -> str | None:
+    ws_file = ws_dir / "workspace.json"
+    if not ws_file.is_file():
+        return None
+    try:
+        payload = json.loads(ws_file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    is_windows = os.name == "nt" if windows is None else windows
+    for key in ("folder", "workspace"):
+        raw = payload.get(key)
+        if not isinstance(raw, str) or not raw.strip():
+            continue
+        path = file_uri_to_path(raw, windows=windows) or (raw if is_absolute_project(raw, windows=windows) else None)
+        if not path or _is_scratch_workspace(path):
+            continue
+        if key == "workspace" and path.lower().endswith(".code-workspace"):
+            path = str(PureWindowsPath(path).parent) if is_windows else str(Path(path).parent)
+        return path
+    return None
+
+
+def _cursor_global_kv_index(global_db: Path) -> tuple[set[str], set[str]]:
+    composers: set[str] = set()
+    bubbles: set[str] = set()
+    with closing(database(global_db)) as conn:
+        try:
+            exists = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='cursorDiskKV'"
+            ).fetchone()
+            if not exists:
+                return composers, bubbles
+            for (cid,) in conn.execute(
+                "SELECT substr(key, 14) FROM cursorDiskKV WHERE key LIKE 'composerData:%'"
+            ):
+                if isinstance(cid, str) and cid:
+                    composers.add(cid)
+            for (cid,) in conn.execute(
+                "SELECT DISTINCT substr(key, 10, instr(substr(key, 10), ':') - 1) "
+                "FROM cursorDiskKV WHERE key LIKE 'bubbleId:%:%'"
+            ):
+                if isinstance(cid, str) and cid:
+                    bubbles.add(cid)
+        except sqlite3.Error:
+            return set(), set()
+    return composers, bubbles
+
+
+def cursor_inventory(*, windows: bool | None = None, home: Path | None = None,
+                     env: Mapping[str, str] | None = None) -> list[Session]:
+    slug_to_project: dict[str, str] = {}
+    result: list[Session] = []
+    for user_dir in cursor_user_dirs(windows=windows, home=home, env=env):
+        global_db = user_dir / "globalStorage" / "state.vscdb"
+        has_global = global_db.is_file()
+        kv_composers, kv_bubbles = _cursor_global_kv_index(global_db) if has_global else (set(), set())
+        kv_all = kv_composers | kv_bubbles
+        mapped_cids: set[str] = set()
+
+        ws_root = user_dir / "workspaceStorage"
+        if ws_root.is_dir():
+            for ws_dir in sorted(ws_root.iterdir()):
+                if not ws_dir.is_dir():
+                    continue
+                raw_proj = _cursor_workspace_project(ws_dir, windows=windows)
+                if not raw_proj:
+                    continue
+                project = canonical_project(raw_proj, windows=windows)
+                slug_to_project[_normalize_cursor_slug(raw_proj)] = project
+                slug_to_project[_normalize_cursor_slug(project)] = project
+                ws_db = ws_dir / "state.vscdb"
+                if not ws_db.is_file():
+                    continue
+                db_mtime = parse_time(ws_db.stat().st_mtime)
+                with closing(database(ws_db)) as conn:
+                    try:
+                        rows = conn.execute(
+                            "SELECT key, value FROM ItemTable WHERE key IN ("
+                            "'composer.composerData', 'workbench.panel.aichat.view.aichat.chatdata')"
+                        ).fetchall()
+                    except sqlite3.Error:
+                        continue
+                for key, raw_val in rows:
+                    if not isinstance(raw_val, str) or not raw_val.strip():
+                        continue
+                    try:
+                        payload = json.loads(raw_val)
+                    except json.JSONDecodeError:
+                        continue
+                    if not isinstance(payload, dict):
+                        continue
+                    if key == "composer.composerData":
+                        entries = payload.get("allComposers", [])
+                        if not isinstance(entries, list):
+                            continue
+                        for comp in entries:
+                            if not isinstance(comp, dict):
+                                continue
+                            cid = comp.get("composerId")
+                            if not isinstance(cid, str) or not cid.strip():
+                                continue
+                            in_kv = has_global and cid in kv_all
+                            inline = comp.get("conversation")
+                            has_inline = isinstance(inline, list) and bool(inline)
+                            if not in_kv and not has_inline:
+                                continue
+                            updated = db_mtime
+                            for ts_key in ("lastUpdatedAt", "updatedAt", "createdAt"):
+                                if comp.get(ts_key) is not None:
+                                    try:
+                                        updated = max(updated, parse_time(comp[ts_key]))
+                                    except (ValueError, TypeError, OSError):
+                                        pass
+                            mapped_cids.add(cid)
+                            result.append(Session(
+                                cid, project, updated,
+                                "cursor-kv" if in_kv else "cursor-ws",
+                                global_db if in_kv else ws_db, "cursor",
+                            ))
+                    elif key == "workbench.panel.aichat.view.aichat.chatdata":
+                        tabs = payload.get("tabs", [])
+                        if not isinstance(tabs, list):
+                            continue
+                        for tab in tabs:
+                            if not isinstance(tab, dict):
+                                continue
+                            tid = tab.get("tabId")
+                            bubbles = tab.get("bubbles")
+                            if not isinstance(tid, str) or not tid.strip():
+                                continue
+                            if not isinstance(bubbles, list) or not bubbles:
+                                continue
+                            updated = db_mtime
+                            for ts_key in ("lastSendTime", "updatedAt", "createdAt"):
+                                if tab.get(ts_key) is not None:
+                                    try:
+                                        updated = max(updated, parse_time(tab[ts_key]))
+                                    except (ValueError, TypeError, OSError):
+                                        pass
+                            result.append(Session(tid, project, updated, "cursor-chat", ws_db, "cursor"))
+
+        orphan_cids = sorted(kv_composers - mapped_cids)
+        if has_global and orphan_cids:
+            global_mtime = parse_time(global_db.stat().st_mtime)
+            with closing(database(global_db)) as conn:
+                for cid in orphan_cids:
+                    try:
+                        row = conn.execute(
+                            "SELECT json_extract(value, '$.workspacePath'), "
+                            "json_extract(value, '$.workspaceUri'), "
+                            "json_extract(value, '$.cwd'), "
+                            "json_extract(value, '$.lastUpdatedAt'), "
+                            "json_extract(value, '$.createdAt'), "
+                            "json_array_length(value, '$.fullConversationHeadersOnly'), "
+                            "json_array_length(value, '$.conversation') "
+                            "FROM cursorDiskKV WHERE key = ?",
+                            (f"composerData:{cid}",),
+                        ).fetchone()
+                    except sqlite3.Error:
+                        continue
+                    if not row:
+                        continue
+                    ws_path, ws_uri, cwd, updated_raw, created_raw, hdr_len, conv_len = row
+                    if cid not in kv_bubbles and not (hdr_len or 0) and not (conv_len or 0):
+                        continue
+                    raw_proj = None
+                    for cand in (ws_path, file_uri_to_path(ws_uri, windows=windows) if isinstance(ws_uri, str) else None, cwd):
+                        if isinstance(cand, str) and cand.strip() and is_absolute_project(cand, windows=windows):
+                            if not _is_scratch_workspace(cand):
+                                raw_proj = cand
+                                break
+                    updated = global_mtime
+                    for ts_val in (updated_raw, created_raw):
+                        if ts_val is not None:
+                            try:
+                                updated = max(updated, parse_time(ts_val))
+                            except (ValueError, TypeError, OSError):
+                                pass
+                    proj = canonical_project(raw_proj or "cursor:no-workspace", windows=windows)
+                    result.append(Session(cid, proj, updated, "cursor-kv", global_db, "cursor"))
+
+    for chome in cursor_homes(home=home, env=env):
+        projects_dir = chome / "projects"
+        if not projects_dir.is_dir():
+            continue
+        for proj_dir in sorted(projects_dir.iterdir()):
+            if not proj_dir.is_dir():
+                continue
+            at_dir = proj_dir / "agent-transcripts"
+            if not at_dir.is_dir():
+                continue
+            transcripts = sorted({*at_dir.glob("*.jsonl"), *at_dir.glob("*/*.jsonl")})
+            valid_transcripts = [
+                t for t in transcripts
+                if t.is_file()
+                and not t.name.startswith("agent-")
+                and "subagents" not in t.relative_to(at_dir).parts
+            ]
+            if not valid_transcripts:
+                continue
+            norm = _normalize_cursor_slug(proj_dir.name)
+            raw_proj = (
+                slug_to_project.get(norm)
+                or _resolve_cursor_project_slug(proj_dir.name, windows=windows)
+                or f"cursor:{proj_dir.name}"
+            )
+            proj = canonical_project(raw_proj, windows=windows)
+            for transcript in valid_transcripts:
+                sid = transcript.stem
+                updated = parse_time(transcript.stat().st_mtime)
+                result.append(Session(sid, proj, updated, "cursor-transcript", transcript, "cursor"))
+    return result
+
+
+def _unwrap_cursor_user_text(text: str) -> str:
+    match = _CURSOR_USER_QUERY_RE.match(text)
+    return match.group(1) if match else text
+
+
+def _cursor_bubble_message(bubble: Any, ordinal: int, default_time: str) -> dict[str, Any] | None:
+    if not isinstance(bubble, dict):
+        return None
+    if bubble.get("isThought") or bubble.get("isSystem") or bubble.get("isHidden"):
+        return None
+    raw_type = bubble.get("type", bubble.get("role"))
+    if raw_type in {1, "1", "user", "human"}:
+        role = "user"
+    elif raw_type in {2, "2", "assistant", "ai", "model"}:
+        role = "assistant"
+    else:
+        return None
+    text = ""
+    for field_name in ("text", "rawText", "initText", "content"):
+        val = bubble.get(field_name)
+        if isinstance(val, str) and val.strip():
+            text = val
+            break
+        if isinstance(val, list):
+            extracted = text_blocks([b for b in val if isinstance(b, dict)])
+            if extracted.strip():
+                text = extracted
+                break
+    if role == "user":
+        text = _unwrap_cursor_user_text(text)
+    if not text.strip():
+        return None
+    timing = bubble.get("timingInfo")
+    ts_raw = (
+        bubble.get("createdAt")
+        or bubble.get("timestamp")
+        or (timing.get("clientStartTime") if isinstance(timing, dict) else None)
+    )
+    timestamp = default_time
+    if ts_raw is not None:
+        try:
+            timestamp = parse_time(ts_raw).isoformat()
+        except (ValueError, TypeError, OSError):
+            pass
+    msg_id = str(bubble.get("bubbleId") or bubble.get("id") or ordinal)
+    return {"id": msg_id, "time": timestamp, "role": role, "text": text}
+
+
 def inventory(catalog: Path | None) -> list[Session]:
     if catalog:
         rows = json.loads(catalog.read_text(encoding="utf-8"))
@@ -429,7 +801,8 @@ def inventory(catalog: Path | None) -> list[Session]:
     ag_raw: list[Session] = []
     for root in antigravity_roots():
         ag_raw.extend(antigravity_inventory(root))
-    native = dedupe_sessions(codex_raw + claude_raw + ag_raw)
+    cursor_raw = cursor_inventory()
+    native = dedupe_sessions(codex_raw + claude_raw + ag_raw + cursor_raw)
     return native + (orca_inventory(orca, native) if orca.is_file() else [])
 
 
@@ -601,6 +974,124 @@ def messages(session: Session) -> Iterator[dict[str, Any]]:
                     aliases = [str(row["response_id"])] if row.get("response_id") else []
                     yield {"id": msg_id, "aliases": aliases, "time": timestamp,
                            "role": "assistant", "text": content}
+    elif session.source == "cursor-kv":
+        default_time = session.updated.isoformat()
+        comp_data: dict[str, Any] = {}
+        bubble_rows: dict[str, dict[str, Any]] = {}
+        with closing(database(session.file)) as conn:
+            row = conn.execute(
+                "SELECT value FROM cursorDiskKV WHERE key = ?",
+                (f"composerData:{session.id}",),
+            ).fetchone()
+            if row and isinstance(row[0], str):
+                try:
+                    parsed = json.loads(row[0])
+                    if isinstance(parsed, dict):
+                        comp_data = parsed
+                except json.JSONDecodeError:
+                    pass
+            prefix = f"bubbleId:{session.id}:"
+            for key, raw_val in conn.execute(
+                "SELECT key, value FROM cursorDiskKV WHERE key LIKE ?",
+                (f"{prefix}%",),
+            ):
+                if not isinstance(key, str) or not isinstance(raw_val, str):
+                    continue
+                try:
+                    bubble = json.loads(raw_val)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(bubble, dict):
+                    bid = key[len(prefix):]
+                    bubble.setdefault("bubbleId", bid)
+                    bubble_rows[bid] = bubble
+        ordered_bubbles: list[dict[str, Any]] = []
+        seen_bids: set[str] = set()
+        headers = comp_data.get("fullConversationHeadersOnly")
+        if isinstance(headers, list) and bubble_rows:
+            for hdr in headers:
+                bid = hdr.get("bubbleId") if isinstance(hdr, dict) else None
+                if isinstance(bid, str) and bid in bubble_rows and bid not in seen_bids:
+                    ordered_bubbles.append(bubble_rows[bid])
+                    seen_bids.add(bid)
+        if bubble_rows:
+            remaining = [b for bid, b in bubble_rows.items() if bid not in seen_bids]
+            remaining.sort(key=lambda b: str(b.get("createdAt") or b.get("timestamp") or ""))
+            ordered_bubbles.extend(remaining)
+        elif isinstance(comp_data.get("conversation"), list):
+            ordered_bubbles = [b for b in comp_data["conversation"] if isinstance(b, dict)]
+        for ordinal, bubble in enumerate(ordered_bubbles, 1):
+            parsed_msg = _cursor_bubble_message(bubble, ordinal, default_time)
+            if parsed_msg is not None:
+                yield parsed_msg
+    elif session.source in {"cursor-ws", "cursor-chat"}:
+        default_time = session.updated.isoformat()
+        item_key = "composer.composerData" if session.source == "cursor-ws" else "workbench.panel.aichat.view.aichat.chatdata"
+        with closing(database(session.file)) as conn:
+            row = conn.execute("SELECT value FROM ItemTable WHERE key = ?", (item_key,)).fetchone()
+        if row and isinstance(row[0], str):
+            try:
+                payload = json.loads(row[0])
+            except json.JSONDecodeError:
+                payload = {}
+            if isinstance(payload, dict):
+                if session.source == "cursor-ws":
+                    entries = payload.get("allComposers", [])
+                    match = next(
+                        (c for c in entries if isinstance(c, dict) and c.get("composerId") == session.id),
+                        None,
+                    )
+                    raw_bubbles = match.get("conversation", []) if isinstance(match, dict) else []
+                else:
+                    tabs = payload.get("tabs", [])
+                    match = next(
+                        (t for t in tabs if isinstance(t, dict) and t.get("tabId") == session.id),
+                        None,
+                    )
+                    raw_bubbles = match.get("bubbles", []) if isinstance(match, dict) else []
+                if isinstance(raw_bubbles, list):
+                    for ordinal, bubble in enumerate(raw_bubbles, 1):
+                        parsed_msg = _cursor_bubble_message(bubble, ordinal, default_time)
+                        if parsed_msg is not None:
+                            yield parsed_msg
+    elif session.source == "cursor-transcript":
+        default_time = session.updated.isoformat()
+        with session.file.open(encoding="utf-8", errors="replace") as transcript:
+            for ordinal, line in enumerate(transcript, 1):
+                if not line.strip():
+                    continue
+                try:
+                    row = json.loads(line)
+                except json.JSONDecodeError:
+                    if not line.endswith("\n"):
+                        break
+                    raise
+                if not isinstance(row, dict) or row.get("isSidechain") or row.get("isMeta"):
+                    continue
+                role = row.get("role") or row.get("type")
+                if role not in {"user", "assistant"}:
+                    continue
+                message = row.get("message")
+                content = message.get("content") if isinstance(message, dict) else (row.get("content") or row.get("text"))
+                if isinstance(content, str):
+                    text = content
+                elif isinstance(content, list):
+                    text = text_blocks([b for b in content if isinstance(b, dict)])
+                else:
+                    continue
+                if role == "user":
+                    text = _unwrap_cursor_user_text(text)
+                if not text.strip():
+                    continue
+                raw_ts = row.get("timestamp") or row.get("created_at") or row.get("time")
+                timestamp = default_time
+                if raw_ts is not None:
+                    try:
+                        timestamp = parse_time(raw_ts).isoformat()
+                    except (ValueError, TypeError, OSError):
+                        pass
+                yield {"id": str(row.get("uuid") or row.get("id") or ordinal),
+                       "time": timestamp, "role": role, "text": text}
     else:
         with closing(database(session.file)) as conn:
             for item_id, provider_id, role, turn, payload in conn.execute("""

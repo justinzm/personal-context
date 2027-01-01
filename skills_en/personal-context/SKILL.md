@@ -4,7 +4,7 @@ description: Recall past personal decisions and context on demand, capture durab
 ---
 
 
-Read history, source messages, and memories exclusively through the Python command below. Never open raw databases, transcripts, or private backups belonging to Orca, Codex, Claude Code, or Antigravity directly.
+Read history, source messages, and memories exclusively through the Python command below. Never open raw databases, transcripts, or private backups belonging to Orca, Codex, Claude Code, Cursor, or Antigravity directly.
 
 Assess the request first. Skip lookup for pure translation, formatting, or localized style edits. Perform a lightweight check for project analysis. Perform a deep check when recalling personal decisions, major actions, or clear cross-project connections. Run `{{PC}} status` only when context lookup or writing is needed; if `paused` is true, handle the user's current task directly without reading or writing memories.
 
@@ -16,7 +16,7 @@ Assess the request first. Skip lookup for pure translation, formatting, or local
 
 ## Immediate Capture & Feedback
 
-Only capture explicit long-term memory requests, significant decisions, active goal changes, and concrete user feedback immediately; leave routine details to the daily update. Confirm ambiguous targets before modifying existing records. Obtain the current session ID from Orca's `caller.orcaSessionId`, the Codex thread ID, Antigravity's `Conversation ID`, or Claude Code's session ID. Run `{{PC}} preview --session ID --immediate` and select only pending keys matching the real current turn. If no permitted source is available, explain that immediate capture is pending scope approval — never fabricate citations or widen collection permissions.
+Only capture explicit long-term memory requests, significant decisions, active goal changes, and concrete user feedback immediately; leave routine details to the daily update. Confirm ambiguous targets before modifying existing records. Obtain the current session ID from Orca's `caller.orcaSessionId`, the Codex thread ID, Cursor's Composer ID, Antigravity's `Conversation ID`, or Claude Code's session ID. Run `{{PC}} preview --session ID --immediate` and select only pending keys matching the real current turn. If no permitted source is available, explain that immediate capture is pending scope approval — never fabricate citations or widen collection permissions.
 
 Pipe JSON matching `personal-context-update`'s schema via stdin to `{{PC}} apply --session ID --immediate`. Put feedback entries in the `feedback` array with `action`, `target` (memory ID), and `evidence` (the user's feedback message key). `action` must be one of `valuable`, `stop`, `archive`, or `correct`. Corrections may include `note`; when the user states a new replacement decision, also create a cited entry in `memories`. Handle factual corrections separately from hard deletion (`{{PC}} delete ID`).
 

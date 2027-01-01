@@ -1,7 +1,7 @@
 # Personal Context · AI 引导安装与上手指南
 
 > [English](AI_SETUP.md) · **简体中文**
-> 本文件供 AI 助手（Codex、Claude Code、Antigravity、Orca 或其他 AI）阅读并逐步引导用户完成安装与上手。
+> 本文件供 AI 助手（Codex、Claude Code、Cursor、Antigravity、Orca 或其他 AI）阅读并逐步引导用户完成安装与上手。
 > 开源仓库：`https://github.com/justinzm/personal-context`
 
 ---
@@ -11,7 +11,7 @@
 0. **跟随用户语言**：始终使用用户向你提问的语言交流。中文用户安装/初始化时默认使用中文（`--lang zh`），英文用户传入 `--lang en`。
 1. **严禁越权决定隐私范围**：在执行任何 `classify`、`exclude`、`allow-session` 之前，必须先运行 `discover`，把结果清晰展示给用户，**等用户逐项明确确认后**再执行。
 2. **严禁跳过人工核对**：分批导入历史会话时，必须先把提炼出的记忆摘要与原始依据展示给用户，**等用户确认无误后**才能执行 `stage confirm`。
-3. **禁止直接读取原始聊天库**：所有历史会话读取、检索与写入均必须通过 `pc` / `pc.py` 完成，不得直接打开 `~/.codex`、`~/.claude`、`~/.gemini` 或 Orca 的原始数据库与日志。
+3. **禁止直接读取原始聊天库**：所有历史会话读取、检索与写入均必须通过 `pc` / `pc.py` 完成，不得直接打开 `~/.codex`、`~/.claude`、`~/.cursor`、`~/.gemini` 或 Cursor/Orca 的原始数据库与日志。
 4. **一步一步推进**：每个阶段完成后简短汇报结果并明确告知下一步需要用户确认什么；不要一口气跳过确认环节。
 5. **无终端权限时的降级**：如果你当前无法执行本机命令（如网页版对话），请按用户的操作系统给出可直接复制执行的命令，等用户贴回输出后再继续下一步。
 
@@ -37,7 +37,7 @@ pc demo --lang zh          # 或源码目录运行：python3 pc.py demo --lang z
      - macOS：`python3 --version`
      - Windows：`python --version`（或 `py -3 --version`；注意避开 Microsoft Store 的 `python3` 占位符，后续统一用 `python`）。
    - **Git**：`git --version`。
-   - **已安装的受支持工具**：检查本机是否安装了 Codex、Claude Code、Antigravity、Orca 中的至少一个（可检查命令是否存在及 `~/.codex`、`~/.claude`、`~/.gemini` 等目录）。
+   - **已安装的受支持工具**：检查本机是否安装了 Codex、Claude Code、Cursor、Antigravity、Orca 中的至少一个（可检查命令是否存在及 `~/.codex`、`~/.claude`、`~/.cursor`、`~/.gemini` 等目录）。
 2. 提供两种安装方式（核心功能仅依赖 Python 3.11+ 标准库，无第三方运行时包依赖）：
    - **方式 A — 通过 `uv` 或 `pipx` 一行安装（若本机已装 `uv` / `pipx` 推荐，无需固定源码目录）**：
      ```sh
@@ -66,14 +66,14 @@ pc demo --lang zh          # 或源码目录运行：python3 pc.py demo --lang z
      ```
      导入完成后提醒用户及时删除临时迁移包（内含明文记忆）。
 
-2. 根据用户实际使用的工具安装全局调用规则与三个 Skill（已有全局指令和 Hook 均会自动保留，不会覆盖）：
-   - 仅安装对应工具：`--target codex`、`--target claude`、`--target antigravity`
+2. 根据用户实际使用的工具安装全局调用规则与三个 Skill（已有全局指令、Cursor `.mdc` 规则和 Hook 均会自动保留，不会覆盖）：
+   - 仅安装对应工具：`--target codex`、`--target claude`、`--target cursor`、`--target antigravity`
    - 或一次全部安装：`--target all`
    - 如果包含 **Claude Code**，建议附加 `--with-hook`（在 `settings.json` 注册 `SessionStart` Hook，使独立终端的 Claude Code 支持即时记录与提醒）：
      ```sh
      pc install --target all --with-hook --lang zh
      ```
-   - 如使用了自定义配置目录，可按需附加 `--codex-home`、`--claude-home`、`--antigravity-home`。
+   - 如使用了自定义配置目录，可按需附加 `--codex-home`、`--claude-home`、`--cursor-home`、`--antigravity-home`。
 
 3. **重要提示**：明确告知用户——`install` 完成后，需要**新开一个会话**，全局规则和三个 Skill 才会加载生效。
 

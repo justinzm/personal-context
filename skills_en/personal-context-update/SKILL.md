@@ -1,10 +1,10 @@
 ---
 name: personal-context-update
-description: Distill approved Orca, Codex, Claude Code, and Antigravity conversations into cited Markdown memories, merge immediate notes, and accumulate cross-project insights.
+description: Distill approved Orca, Codex, Claude Code, Cursor, and Antigravity conversations into cited Markdown memories, merge immediate notes, and accumulate cross-project insights.
 ---
 
 
-Read history, source messages, and memories exclusively through the Python command below. Never open raw databases, transcripts, or private backups belonging to Orca, Codex, Claude Code, or Antigravity directly.
+Read history, source messages, and memories exclusively through the Python command below. Never open raw databases, transcripts, or private backups belonging to Orca, Codex, Claude Code, Cursor, or Antigravity directly.
 
 `{{PC}}` is the Python CLI command. Run `{{PC}} status` first and exit quietly if `paused` is true. Use `{{PC}} preview` to fetch pending approved material; routine updates can pass `--limit 1` to process one session at a time until no pending sessions remain. Use `--staged` during staged onboarding, or `--session ID`, `--recent --limit 5`, `--days 3`, or `--days 30` when explicitly requested by the user; routine scheduled updates automatically use the confirmed `collection_since` baseline. Never classify projects, widen scope, or resume a paused vault unattended. For newly discovered projects, display only the metadata returned by `discover`.
 

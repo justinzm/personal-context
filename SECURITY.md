@@ -11,7 +11,7 @@ Personal Context processes local AI coding transcripts to build a personal Markd
 - **No Telemetry or Cloud Sync**: `personal-context` makes **zero outbound HTTP/network requests**. It does not run a background server, require an account, or send data to any external embedding or vector service. Analysis runs strictly through the local AI coding CLI you already use and explicitly invoke.
 
 ### 2. Read-Only Source Access & Metadata-First Authorization
-- **Read-Only Transcript Inspection**: Local SQLite databases from Codex (`state_5.sqlite`, `thread_history_1.sqlite`), Orca (`agent-session-domain.db`), and Antigravity (`conversation_summaries.db`) are opened via SQLite URI read-only mode (`?mode=ro`). Original agent databases and JSONL logs are **never modified or deleted**.
+- **Read-Only Transcript Inspection**: Local SQLite databases from Codex (`state_5.sqlite`, `thread_history_1.sqlite`), Cursor (`state.vscdb` in `globalStorage` and `workspaceStorage`), Orca (`agent-session-domain.db`), and Antigravity (`conversation_summaries.db`) are opened via SQLite URI read-only mode (`?mode=ro`). Original agent databases and JSONL logs are **never modified or deleted**.
 - **Metadata Before Message Bodies**: `pc.py discover` inspects session metadata (project paths, session IDs, timestamps) without reading conversation prose.
 - **Deny by Default**:
   - Unclassified projects remain outside collection scope.
@@ -47,8 +47,9 @@ Before any approved transcript text appears in `preview` output, memory notes, i
 
 | Version | Supported |
 | --- | --- |
-| `0.2.x` (`main`) | Yes |
-| `< 0.2.0` | Upgrade to `>= 0.2.0` recommended |
+| `0.4.x` (`main`) | Yes |
+| `0.3.x` / `0.2.x` | Security fixes via upgrade to `0.4.x` |
+| `< 0.2.0` | Upgrade to `>= 0.4.0` recommended |
 
 ---
 
@@ -58,7 +59,7 @@ Please **do not** open a public GitHub issue for security or privacy vulnerabili
 
 1. **Preferred**: Submit a confidential report via **[GitHub Private Vulnerability Reporting](https://github.com/justinzm/personal-context/security/advisories/new)**.
 2. **What to include**:
-   - Affected command(s), OS (`macOS` / `Windows`), Python version, and agent integration (`codex`, `claude`, `antigravity`, or `orca`).
+   - Affected command(s), OS (`macOS` / `Windows`), Python version, and agent integration (`codex`, `claude`, `cursor`, `antigravity`, or `orca`).
    - Minimal **synthetic** reproduction steps.
    - **Never attach** your real `~/.personal-context/` directory, migration JSON bundles, or raw agent chat databases (`~/.codex`, `~/.claude`, `~/.gemini`, or Orca databases).
 

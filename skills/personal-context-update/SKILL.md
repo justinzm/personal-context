@@ -1,10 +1,10 @@
 ---
 name: personal-context-update
-description: 从获准的 Orca、Codex、Claude Code 与 Antigravity 对话整理 Markdown 记忆，合并即时记录并积累有依据的主动关联。
+description: 从获准的 Orca、Codex、Claude Code、Cursor 与 Antigravity 对话整理 Markdown 记忆，合并即时记录并积累有依据的主动关联。
 ---
 
 
-读取历史、发言和记忆均通过下面的 Python 命令。禁止直接打开 Orca、Codex、Claude Code 或 Antigravity 的原始记录、数据库或私人备份。
+读取历史、发言和记忆均通过下面的 Python 命令。禁止直接打开 Orca、Codex、Claude Code、Cursor 或 Antigravity 的原始记录、数据库或私人备份。
 
 `{{PC}}` 是 Python 命令。先执行 `{{PC}} status`；暂停时退出。使用 `{{PC}} preview` 获取待处理材料，常规整理可每次用 `--limit 1` 获取一条会话，直到待处理结果为空。分批初始化优先用 `--staged`，其他手动操作按用户选定的 `--session ID`、`--recent --limit 5`、`--days 3` 或 `--days 30` 运行，常规整理使用已确认的采集起点。无人值守时不得自行分类、扩展范围或解除暂停。新项目只展示 `discover` 返回的分类元数据。
 

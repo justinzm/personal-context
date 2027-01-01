@@ -12,11 +12,17 @@ from .collection import digest
 from .store import Invalid, Store, atomic_text, cli_script, normalize_lang, skills_root
 
 SKILLS = ("personal-context", "personal-context-update", "personal-context-reflect")
-TARGETS = ("codex", "claude", "antigravity")
+TARGETS = ("codex", "claude", "antigravity", "cursor")
 CLAUDE_HOOK_MARKER = "hook claude-session-start"
 HEADER = "<!-- PersonalContext managed skill -->"
 START = "\n<!-- PersonalContext dispatch start -->\n"
 END = "<!-- PersonalContext dispatch end -->\n"
+CURSOR_MDC_FRONTMATTER = (
+    "---\n"
+    "description: Personal Context cross-agent Markdown memory dispatch\n"
+    "alwaysApply: true\n"
+    "---\n"
+)
 
 
 @dataclass(frozen=True)
@@ -53,6 +59,14 @@ TARGET_SPECS: dict[str, TargetSpec] = {
         env_var="GEMINI_HOME",
         default_rel=".gemini",
         created_marker="<!-- PersonalContext created GEMINI.md -->\n",
+    ),
+    "cursor": TargetSpec(
+        name="cursor",
+        rules_file="rules/personal-context.mdc",
+        skills_dir="skills",
+        env_var="CURSOR_HOME",
+        default_rel=".cursor",
+        created_marker="<!-- PersonalContext created personal-context.mdc -->\n",
     ),
 }
 
@@ -232,13 +246,14 @@ def _install_target(store: Store, target: str, target_home: Path, remove: bool, 
     if text.count(START) != text.count(END) or text.count(START) > 1:
         raise Invalid(f"全局调用规则标记损坏，请先检查 {spec.rules_file}")
     created = not instructions.exists()
+    default_prefix = CURSOR_MDC_FRONTMATTER if target == "cursor" and created else ""
     if START in text:
         beginning, rest = text.split(START, 1)
         managed, ending = rest.split(END, 1)
         created = managed.startswith(created_marker)
         original = beginning + ending
     else:
-        original = text
+        original = default_prefix if created else text
 
     cli = format_cli(sys.executable, cli_script(), store.root)
     block = START + (created_marker if created else "") + _dispatch_rule_body(lang) + END
@@ -250,8 +265,13 @@ def _install_target(store: Store, target: str, target_home: Path, remove: bool, 
         raise Invalid("现有同名 Skill 包含本地内容，请先保留改动")
     if remove:
         if original != text:
-            if created and not original and not instructions.is_symlink():
+            removable_created = created and (
+                not original or (target == "cursor" and original == CURSOR_MDC_FRONTMATTER)
+            )
+            if removable_created and not instructions.is_symlink():
                 instructions.unlink()
+                if instructions.parent != home and instructions.parent.is_dir() and not any(instructions.parent.iterdir()):
+                    instructions.parent.rmdir()
             else:
                 atomic_text(instructions.resolve(), original, preserve_mode=True)
         for path, content in entries.items():

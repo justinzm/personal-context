@@ -30,6 +30,7 @@ from .memory import (
 )
 from .migration import export_bundle, import_bundle, load_bundle
 from .render import render
+from .share import build_share_review
 from .sources import canonical_project, inventory
 from .stages import STAGES, stage, staged_preview
 from .store import LANGUAGES, Invalid, Store, normalize_lang, read_json, state_lang
@@ -83,6 +84,12 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("remind").add_argument("--session")
     for command in ("insights", "report"):
         commands.add_parser(command)
+    share_cmd = commands.add_parser("share-review")
+    share_cmd.add_argument("report_id", nargs="?", default=None)
+    share_cmd.add_argument("--output", type=Path, default=None)
+    share_cmd.add_argument("--lang", choices=LANGUAGES, default=None)
+    share_cmd.add_argument("--include-topics", action="store_true")
+    share_cmd.add_argument("--force", action="store_true")
     batches = commands.add_parser("stage").add_subparsers(dest="stage_action", required=True)
     batches.add_parser("start").add_argument("value", choices=STAGES)
     batches.add_parser("confirm").add_argument("value", metavar="REVIEW")
@@ -92,6 +99,7 @@ def parser() -> argparse.ArgumentParser:
         setup.add_argument("--codex-home", type=Path, default=None)
         setup.add_argument("--claude-home", type=Path, default=None)
         setup.add_argument("--antigravity-home", type=Path, default=None)
+        setup.add_argument("--cursor-home", type=Path, default=None)
         if command == "install":
             setup.add_argument("--with-hook", action="store_true")
             setup.add_argument("--lang", choices=LANGUAGES, default=None)
@@ -163,6 +171,7 @@ def execute(args: argparse.Namespace, store: Store, state: dict[str, Any]) -> ob
             "codex": args.codex_home or default_target_home("codex"),
             "claude": args.claude_home or default_target_home("claude"),
             "antigravity": args.antigravity_home or default_target_home("antigravity"),
+            "cursor": args.cursor_home or default_target_home("cursor"),
         }
         explicit_lang = getattr(args, "lang", None)
         if command == "install" and explicit_lang is not None:
@@ -193,6 +202,15 @@ def execute(args: argparse.Namespace, store: Store, state: dict[str, Any]) -> ob
         if args.days < 1:
             raise Invalid("复盘天数必须大于零")
         return reflection_inputs(state, args.days)
+    elif command == "share-review":
+        return build_share_review(
+            state,
+            args.report_id,
+            output=args.output,
+            lang=args.lang,
+            include_topics=args.include_topics,
+            force=args.force,
+        )
     elif command in {"remind", "insights", "report"}:
         if state["paused"]:
             return {"paused": True, "show": False}
@@ -328,7 +346,8 @@ def main() -> int:
                 result = claude_session_start_hook(controls, hook_payload)
             else:
                 paused_commands = {"discover", "preview", "apply", "read", "search",
-                                   "reflect-input", "remind", "insights", "report", "schedule"}
+                                   "reflect-input", "share-review", "remind", "insights",
+                                   "report", "schedule"}
                 if controls["paused"] and args.command in paused_commands:
                     result = execute(args, store, controls)
                 else:

@@ -104,15 +104,19 @@ class BilingualAndDemo(unittest.TestCase):
         codex_home = self.base / "codex-en"
         claude_home = self.base / "claude-en"
         ag_home = self.base / "gemini-en"
+        cursor_home = self.base / "cursor-en"
         installed = self.run_pc(
             "install", "--target", "all", "--with-hook",
             "--codex-home", str(codex_home),
             "--claude-home", str(claude_home),
             "--antigravity-home", str(ag_home),
+            "--cursor-home", str(cursor_home),
         )
         self.assertEqual(installed["lang"], "en")
         self.assertIn("Use personal-context on demand before replying.",
                       (claude_home / "CLAUDE.md").read_text(encoding="utf-8"))
+        self.assertIn("alwaysApply: true",
+                      (cursor_home / "rules/personal-context.mdc").read_text(encoding="utf-8"))
         self.assertIn("## Lookup",
                       (claude_home / "skills/personal-context/SKILL.md").read_text(encoding="utf-8"))
 

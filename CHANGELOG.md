@@ -2,6 +2,13 @@
 
 All notable changes to **Personal Context** are documented in this file.
 
+## [0.4.0] - 2027-01-01
+
+### Added
+- **Read-Only Cursor Conversation Adapter & Skill Target (5-Agent Shared Memory)**: Added metadata-first, read-only (`?mode=ro`) conversation discovery and extraction across Cursor global `cursorDiskKV` (`composerData` / `bubbleId`), workspace `state.vscdb` (`ItemTable` Composer & AI Chat), and `~/.cursor/projects/*/agent-transcripts/*.jsonl`, plus non-destructive rule/skill installation (`pc install --target cursor`, creating `~/.cursor/rules/personal-context.mdc` and `~/.cursor/skills/*/SKILL.md`).
+- **Privacy-Safe Shareable Weekly Review Card (`pc share-review`)**: Added opt-in `pc share-review [YYYY-Www] [--output PATH] [--lang en|zh] [--include-topics]` command using only the Python 3.11+ standard library to export standalone `1200x630` SVG social cards and Markdown snippets showing aggregate verified decisions, hallucination isolation counts, and tested counterexamples with zero project paths, session IDs, or raw quotes exposed.
+- **Animated Split-Screen Showcase (`assets/demo-preview.gif`)**: Added a 13.5-second animated split-screen GIF generated directly from live `pc demo` and `pc share-review` output alongside the Retina vector SVG preview.
+
 ## [0.3.1] - 2027-01-01
 
 ### Added

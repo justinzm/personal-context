@@ -4,6 +4,7 @@
 
 [![CI](https://github.com/justinzm/personal-context/actions/workflows/ci.yml/badge.svg)](https://github.com/justinzm/personal-context/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/personal-context)](https://pypi.org/project/personal-context/)
+[![skills.sh](https://img.shields.io/badge/skills.sh-3%20skills-111827)](https://skills.sh/justinzm/personal-context)
 [![Release](https://img.shields.io/github/v/release/justinzm/personal-context)](https://github.com/justinzm/personal-context/releases)
 ![Python 3.11+ | Zero Deps](https://img.shields.io/badge/python-3.11%2B%20%7C%20zero%20deps-blue)
 ![macOS & Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-informational)
@@ -17,7 +18,7 @@
 
 ## Why Personal Context?
 
-| Dimension | Native Rules & Auto Memory<br>(`CLAUDE.md` / `.cursor/rules`) | Vector DB / Daemon MCPs<br>(e.g. `claude-mem` / OpenMemory) | Local Markdown MCPs<br>(e.g. `basic-memory` / Obsidian MCP) | **Personal Context (`v0.4.0`)** |
+| Dimension | Native Rules & Auto Memory<br>(`CLAUDE.md` / `.cursor/rules`) | Vector DB / Daemon MCPs<br>(e.g. `claude-mem` / OpenMemory) | Local Markdown MCPs<br>(e.g. `basic-memory` / Obsidian MCP) | **Personal Context (`v0.4.1`)** |
 | --- | --- | --- | --- | --- |
 | **Cross-agent sharing & dedup** | Locked to a single tool | Mostly single-agent hooks; duplicate turns | Separate MCP server config per client | **Shared across Claude Code, Codex, Cursor, Antigravity & Orca with message-level dedup** |
 | **Daemon & context tax** | **`0` daemons**, but large files burn tokens every turn | Docker / Node / embedding daemons + MCP tool-schema token tax | Venv + persistent MCP server + tool-schema tokens every turn | **`0` daemons · `0` third-party deps (Python 3.11+ stdlib only); `0` token cost on local edits** |
@@ -100,9 +101,20 @@ pc install --target all --with-hook --lang en
 pc discover
 ```
 
-> Every `python3 pc.py ...` command below can also be run directly as `pc ...` when installed as a tool. Agent skills can also be added directly via `npx skills add justinzm/personal-context` (or `/plugin marketplace add justinzm/personal-context` inside Claude Code).
+> Every `python3 pc.py ...` command below can also be run directly as `pc ...` when installed as a tool. Claude Code users can also discover the plugin via `/plugin marketplace add justinzm/personal-context`.
 
-### Option B: Run directly from a Git clone (zero package managers)
+### Option B: Install Agent Skills via `skills.sh` (`npx skills`)
+
+Listed on **[skills.sh/justinzm/personal-context](https://skills.sh/justinzm/personal-context)** (`personal-context`, `personal-context-update`, `personal-context-reflect`):
+
+```sh
+uv tool install personal-context
+npx skills add justinzm/personal-context
+pc init --lang en
+pc discover
+```
+
+### Option C: Run directly from a Git clone (zero package managers)
 
 ```sh
 git clone https://github.com/justinzm/personal-context.git

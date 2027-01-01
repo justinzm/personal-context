@@ -4,6 +4,7 @@
 
 [![CI](https://github.com/justinzm/personal-context/actions/workflows/ci.yml/badge.svg)](https://github.com/justinzm/personal-context/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/personal-context)](https://pypi.org/project/personal-context/)
+[![skills.sh](https://img.shields.io/badge/skills.sh-3%20skills-111827)](https://skills.sh/justinzm/personal-context)
 [![Release](https://img.shields.io/github/v/release/justinzm/personal-context)](https://github.com/justinzm/personal-context/releases)
 ![Python 3.11+ | Zero Deps](https://img.shields.io/badge/python-3.11%2B%20%7C%20zero%20deps-blue)
 ![macOS & Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-informational)
@@ -17,7 +18,7 @@
 
 ## 为什么选择 Personal Context？
 
-| 对比维度 | 原生规则与自动记忆<br>(`CLAUDE.md` / `.cursor/rules`) | 向量库 / 常驻 MCP 插件<br>(如 `claude-mem` / OpenMemory) | 本地 Markdown MCP 笔记<br>(如 `basic-memory` / Obsidian MCP) | **Personal Context (`v0.4.0`)** |
+| 对比维度 | 原生规则与自动记忆<br>(`CLAUDE.md` / `.cursor/rules`) | 向量库 / 常驻 MCP 插件<br>(如 `claude-mem` / OpenMemory) | 本地 Markdown MCP 笔记<br>(如 `basic-memory` / Obsidian MCP) | **Personal Context (`v0.4.1`)** |
 | --- | --- | --- | --- | --- |
 | **跨工具互通与去重** | 绑定单一工具，切工具即失忆 | 多以单端 Hook 为主，跨端易重复采集 | 需各端分别配置并维持 MCP Server | **Claude Code / Codex / Cursor / Antigravity / Orca 五端互通，消息级幂等去重** |
 | **常驻开销与上下文税** | **0 进程**，但大文件每轮全量占上下文 | 需 Docker / Node / Embedding 模型及 MCP 工具定义税 | 需 Python 虚拟环境、常驻 MCP 进程与工具 Schema 开销 | **0 常驻进程 · 0 第三方依赖（纯 Python 3.11+ 标准库），局部任务 0 Token 损耗** |
@@ -108,9 +109,20 @@ pc install --target all --with-hook
 pc discover
 ```
 
-> 通过工具安装后，下文所有 `python3 pc.py ...` 命令均可直接简写为 `pc ...`。你也可以通过 `npx skills add justinzm/personal-context` 直接安装 Agent Skills（或在 Claude Code 内执行 `/plugin marketplace add justinzm/personal-context`）。
+> 通过工具安装后，下文所有 `python3 pc.py ...` 命令均可直接简写为 `pc ...`。Claude Code 用户也可在终端内执行 `/plugin marketplace add justinzm/personal-context` 添加插件。
 
-### 方式 B：克隆源码直接运行（零包管理器依赖）
+### 方式 B：通过 `skills.sh` 生态安装 Agent Skills（`npx skills`）
+
+项目已收录于 **[skills.sh/justinzm/personal-context](https://skills.sh/justinzm/personal-context)**（含 `personal-context`、`personal-context-update`、`personal-context-reflect` 三个标准 Skill）：
+
+```sh
+uv tool install personal-context
+npx skills add justinzm/personal-context
+pc init
+pc discover
+```
+
+### 方式 C：克隆源码直接运行（零包管理器依赖）
 
 ```sh
 git clone https://github.com/justinzm/personal-context.git

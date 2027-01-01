@@ -6,10 +6,16 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .automation import schedule
+from .automation import BACKENDS, PROVIDERS, run_task, schedule
 from .collection import discover, preview
 from .engagement import feedback, reminder, save_insights, save_report
-from .install import install
+from .install import (
+    TARGETS,
+    claude_session_start_hook,
+    default_target_home,
+    install,
+    resolve_targets,
+)
 from .memory import (
     apply_memories,
     build_read,
@@ -20,6 +26,7 @@ from .memory import (
     search,
     source_deletion,
 )
+from .migration import export_bundle, import_bundle, load_bundle
 from .render import render
 from .sources import canonical_project, inventory
 from .stages import STAGES, stage, staged_preview
@@ -57,6 +64,12 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("delete").add_argument("memory")
     for command in ("backup", "restore"):
         commands.add_parser(command).add_argument("name")
+    export_cmd = commands.add_parser("export")
+    export_cmd.add_argument("path", type=Path)
+    export_cmd.add_argument("--force", action="store_true")
+    import_cmd = commands.add_parser("import")
+    import_cmd.add_argument("path", type=Path)
+    import_cmd.add_argument("--replace", action="store_true")
     commands.add_parser("reflect-input").add_argument("--days", type=int, default=7)
     commands.add_parser("remind").add_argument("--session")
     for command in ("insights", "report"):
@@ -65,14 +78,28 @@ def parser() -> argparse.ArgumentParser:
     batches.add_parser("start").add_argument("value", choices=STAGES)
     batches.add_parser("confirm").add_argument("value", metavar="REVIEW")
     for command in ("install", "uninstall"):
-        commands.add_parser(command).add_argument("--codex-home", type=Path, default=Path(
-            os.environ.get("CODEX_HOME", Path.home() / ".codex")))
+        setup = commands.add_parser(command)
+        setup.add_argument("--target", choices=[*TARGETS, "all"], default="codex")
+        setup.add_argument("--codex-home", type=Path, default=None)
+        setup.add_argument("--claude-home", type=Path, default=None)
+        setup.add_argument("--antigravity-home", type=Path, default=None)
+        if command == "install":
+            setup.add_argument("--with-hook", action="store_true")
+    hook = commands.add_parser("hook").add_subparsers(dest="hook_action", required=True)
+    hook.add_parser("claude-session-start")
+    task_runner = commands.add_parser("run-task")
+    task_runner.add_argument("preset", choices=["daily", "weekly"])
+    task_runner.add_argument("--provider", choices=PROVIDERS, default="codex")
+    task_runner.add_argument("--dry-run", action="store_true")
     automation = commands.add_parser("schedule").add_subparsers(dest="schedule_action", required=True)
     for command in ("status", "disable"):
-        automation.add_parser(command)
+        sub = automation.add_parser(command)
+        sub.add_argument("--backend", choices=BACKENDS, default="orca")
     configure = automation.add_parser("install")
     configure.add_argument("--timezone", required=True)
     configure.add_argument("--workspace")
+    configure.add_argument("--provider", choices=PROVIDERS, default="codex")
+    configure.add_argument("--backend", choices=BACKENDS, default="orca")
     configure.add_argument("--enable", action="store_true")
     return cli
 
@@ -112,12 +139,21 @@ def execute(args: argparse.Namespace, store: Store, state: dict[str, Any]) -> ob
         store.publish(state, render(state))
         return result
     elif command in {"install", "uninstall"}:
-        return install(store, args.codex_home, command == "uninstall")
+        targets = resolve_targets(args.target)
+        homes = {
+            "codex": args.codex_home or default_target_home("codex"),
+            "claude": args.claude_home or default_target_home("claude"),
+            "antigravity": args.antigravity_home or default_target_home("antigravity"),
+        }
+        return install(store, remove=command == "uninstall", targets=targets, homes=homes,
+                       with_hook=bool(getattr(args, "with_hook", False)))
     elif command == "schedule":
         return schedule(store, state, args.schedule_action,
                         zone=getattr(args, "timezone", None),
                         workspace=getattr(args, "workspace", None),
-                        enable=getattr(args, "enable", False))
+                        enable=getattr(args, "enable", False),
+                        provider=getattr(args, "provider", "codex"),
+                        backend=getattr(args, "backend", "orca"))
     elif command == "read":
         return build_read(store, state, args.target)
     elif command == "search":
@@ -159,6 +195,15 @@ def execute(args: argparse.Namespace, store: Store, state: dict[str, Any]) -> ob
         return {"deleted": args.memory}
     elif command == "backup":
         store.backup(state, args.name)
+    elif command == "export":
+        return export_bundle(state, args.path, force=args.force)
+    elif command == "import":
+        migrated, summary = import_bundle(state, args.path, replace=args.replace)
+        if summary["backup"] is not None:
+            store.backup(state, summary["backup"])
+        store.publish(migrated, render(migrated))
+        scrub_backups(store, migrated)
+        return summary
     elif command == "restore":
         snapshot = read_json(store.backup_path(args.name))
         restored = restore(state, snapshot)
@@ -208,11 +253,28 @@ def execute(args: argparse.Namespace, store: Store, state: dict[str, Any]) -> ob
             "processed": len(state["processed"])}
 
 
+def _configure_stdio() -> None:
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8")
+
+
 def main() -> int:
-    os.umask(0o077)
+    _configure_stdio()
+    if os.name == "posix":
+        os.umask(0o077)
     args = parser().parse_args()
     try:
         store = Store(args.root)
+        if args.command == "import":
+            load_bundle(args.path)
+        if args.command == "run-task":
+            with store.locked():
+                controls = store.controls()
+            result = run_task(store, controls, args.preset, provider=args.provider, dry_run=args.dry_run)
+            print(json.dumps(result, ensure_ascii=False))
+            return 0
         with store.locked():
             controls = store.controls()
             if args.command in {"status", "ready"}:
@@ -221,6 +283,13 @@ def main() -> int:
                 if controls["stage"]:
                     controls["stage"] = {key: controls["stage"][key] for key in ("name", "confirmed")}
                 result = controls | {"root": str(store.root)}
+            elif args.command == "hook":
+                raw = sys.stdin.read()
+                try:
+                    hook_payload = json.loads(raw) if raw.strip() else {}
+                except json.JSONDecodeError:
+                    hook_payload = {}
+                result = claude_session_start_hook(controls, hook_payload)
             else:
                 paused_commands = {"discover", "preview", "apply", "read", "search",
                                    "reflect-input", "remind", "insights", "report", "schedule"}
@@ -228,7 +297,8 @@ def main() -> int:
                     result = execute(args, store, controls)
                 else:
                     state = store.load()
-                    scrub_backups(store, state)
+                    if args.command != "import":
+                        scrub_backups(store, state)
                     result = execute(args, store, state)
         print(json.dumps(result, ensure_ascii=False))
         return 0

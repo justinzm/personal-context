@@ -1,4 +1,5 @@
 import re
+import shutil
 import subprocess
 from collections import defaultdict
 from datetime import date, timedelta
@@ -238,6 +239,12 @@ def purge(state: dict[str, Any], erased: dict[str, Any], deleted: set[str]) -> N
         else:
             state["evidence"].pop(key, None)
     state["processed"] = sorted(set(state["processed"]) - blocked)
+    if "migrated_evidence" in state:
+        kept_migrated = set(state["migrated_evidence"]) - (blocked - used)
+        if kept_migrated:
+            state["migrated_evidence"] = sorted(kept_migrated)
+        else:
+            state.pop("migrated_evidence", None)
     state["blocked_messages"] = sorted(set(state["blocked_messages"]) | blocked)
     state["erased_spans"] = merge_spans(state.get("erased_spans", {}), erased)
     state["deleted_memories"] = sorted(set(state.get("deleted_memories", [])) | removed)
@@ -245,7 +252,7 @@ def purge(state: dict[str, Any], erased: dict[str, Any], deleted: set[str]) -> N
 
 def erased_sources(state: dict[str, Any]) -> dict[str, Any]:
     saved = state.get("erased_spans", {})
-    return {ref: saved.get(ref) for ref in state["blocked_messages"]}
+    return {ref: saved.get(ref) for ref in set(state["blocked_messages"]) | set(saved)}
 
 
 def scrub_backups(store: Store, state: dict[str, Any]) -> None:
@@ -260,17 +267,20 @@ def scrub_backups(store: Store, state: dict[str, Any]) -> None:
                 store.backup(snapshot, path.stem)
 
 
-def restore(state: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
-    erased = merge_spans(erased_sources(state), erased_sources(snapshot))
-    excluded = set(state["excluded"])
-    excluded_sources = set()
-    for entry in snapshot["evidence"].values():
+def excluded_sessions(state: dict[str, Any], excluded: set[str]) -> set[str]:
+    found = set(excluded)
+    for entry in state["evidence"].values():
         identities = {entry["session"], *entry.get("identities", [])}
         if entry.get("source") == "orca":
             identities.update({entry["origin"], f"orca_session_id:{entry['origin']}"})
         if identities.intersection(excluded):
-            excluded_sources.add(entry["session"])
-    excluded.update(excluded_sources)
+            found.add(entry["session"])
+    return found
+
+
+def restore(state: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
+    erased = merge_spans(erased_sources(state), erased_sources(snapshot))
+    excluded = excluded_sessions(snapshot, set(state["excluded"]))
     # Old backups cannot add evidence from a currently excluded or unauthorized source.
     unavailable = {
         ref for ref, entry in snapshot["evidence"].items()
@@ -286,6 +296,15 @@ def restore(state: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
     for key in ("projects", "excluded", "paused", "stage", "collection_since"):
         snapshot[key] = state[key]
     snapshot["session_grants"] = state.get("session_grants", {})
+    if "migrated_evidence" in state:
+        used = {ref for record in snapshot["memories"].values() for ref in record["evidence"]}
+        kept = set(state["migrated_evidence"]) - (set(erased) - used)
+        if kept:
+            snapshot["migrated_evidence"] = sorted(kept)
+        else:
+            snapshot.pop("migrated_evidence", None)
+    else:
+        snapshot.pop("migrated_evidence", None)
     snapshot["excluded"] = sorted(excluded)
     for mid, correction in state["corrections"].items():
         if mid in snapshot["memories"]:
@@ -329,7 +348,7 @@ def build_read(store: Store, state: dict[str, Any], target: str) -> dict[str, An
     if target in visible and path.parts[:2] == ("memory", "daily"):
         from .render import memory_markdown
         markdown = memory_markdown(state, visible[target], visible)
-    return {"paused": False, "path": str(path), "markdown": markdown}
+    return {"paused": False, "path": path.as_posix(), "markdown": markdown}
 
 
 def search(store: Store, state: dict[str, Any], terms: list[str], *, historical: bool) -> dict[str, Any]:
@@ -348,15 +367,30 @@ def search(store: Store, state: dict[str, Any], terms: list[str], *, historical:
             paths[memory_path(memory)].append(mid)
     if not paths:
         return {"paused": False, "results": []}
-    matches = subprocess.run(
-        ["rg", "--files-with-matches", "--color=never", "--fixed-strings", "--ignore-case",
-         "--no-ignore", "--no-config", "--hidden", *[flag for term in patterns for flag in ("-e", term)],
-         "--", *[p for p in ("memory", "insights/hypotheses") if (root / p).is_dir()]],
-        cwd=root, text=True, capture_output=True, check=False,
-    )
-    if matches.returncode not in {0, 1}:
-        raise Invalid("Markdown 检索失败，请确认 rg 已安装")
-    ids = [mid for path in matches.stdout.splitlines() for mid in paths.get(path, [])]
+    search_dirs = [p for p in ("memory", "insights/hypotheses") if (root / p).is_dir()]
+    if not search_dirs:
+        return {"paused": False, "results": []}
+    matched_paths: list[str] = []
+    if shutil.which("rg"):
+        matches = subprocess.run(
+            ["rg", "--files-with-matches", "--color=never", "--fixed-strings", "--ignore-case",
+             "--no-ignore", "--no-config", "--hidden", *[flag for term in patterns for flag in ("-e", term)],
+             "--", *search_dirs],
+            cwd=root, text=True, encoding="utf-8", capture_output=True, check=False,
+        )
+        if matches.returncode not in {0, 1}:
+            raise Invalid("Markdown 检索失败")
+        matched_paths = [line.replace("\\", "/") for line in matches.stdout.splitlines()]
+    else:
+        needles = [term.casefold() for term in patterns]
+        for folder in search_dirs:
+            for file in (root / folder).rglob("*"):
+                if not file.is_file():
+                    continue
+                content = file.read_text(encoding="utf-8").casefold()
+                if any(needle in content for needle in needles):
+                    matched_paths.append(file.relative_to(root).as_posix())
+    ids = [mid for path in matched_paths for mid in paths.get(path, [])]
     current = {m["id"] for m in current_memories(state, visible) if active(m)}
     # Daily files group several entries. Filter each entry by its own searchable contents.
     from .render import memory_markdown

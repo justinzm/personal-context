@@ -2,36 +2,49 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **한국어** · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md)
 
-**Orca와 Codex를 위한 로컬 Markdown 메모리.** Personal Context는 허용한 대화를 원본을 확인할 수 있는 노트로 정리하고, 새 세션에서 필요한 내용을 다시 불러옵니다.
+**Orca, Codex, Claude Code, Antigravity를 위한 로컬 Markdown 메모리.** 승인한 대화만 검증 가능한 Markdown 노트로 정리하고, 원본 대화 출처를 유지한 채 macOS와 네이티브 Windows의 새 세션에서 불러올 수 있습니다.
 
-![허용한 대화를 로컬 Markdown 노트로 정리하고 새 대화에서 다시 불러오는 과정](../assets/personal-context-hero.webp)
+![승인된 대화가 로컬 Markdown 노트로 정리되고 새 대화에서 불러와지는 흐름](../assets/personal-context-hero.webp)
 
 ## 주요 기능
 
-- **이전 결정 찾아보기.** 예전에 내린 결정을 찾고 근거가 된 대화를 확인할 수 있습니다.
-- **노트 업데이트하기.** 중요한 결정과 정정을 기록하고 새 메시지를 중복 없이 정리합니다.
-- **매주 돌아보기.** 근거를 담은 주간 회고를 작성하고, 같은 채팅에서 선택적으로 질문에 답할 수 있습니다.
+- **도구 간 과거 결정 회상.** Orca, Codex, Claude Code, Antigravity에서 내린 결정을 찾고 원본 대화를 바로 확인합니다.
+- **중복 없는 증분 업데이트.** 장기 결정과 정정을 기록하고 Orca 및 네이티브 기록을 자동 중복 제거합니다.
+- **주간 회고 및 기기 간 마이그레이션.** 근거와 선택형 질문이 포함된 주간 리뷰를 생성하고, SHA-256 검증이 포함된 단일 JSON 번들로 macOS ↔ Windows 간 이전할 수 있습니다.
+
+## 지원 에이전트
+
+모든 에이전트가 동일한 `~/.personal-context/` 보관소, 프로젝트 권한 및 제외/삭제 규칙을 공유합니다.
+
+| 에이전트 | 대화 소스 | 규칙 및 Skill 위치 |
+| --- | --- | --- |
+| **Codex** | `state_5.sqlite` + `thread_history_1.sqlite` / rollout (`CODEX_HOME`, 기본 `~/.codex`) | `<codex_home>/AGENTS.md`, `<codex_home>/skills/` |
+| **Orca** | `agent-session-domain.db` (Codex, Claude Code, Antigravity 네이티브 ID와 자동 병합) | 활성 에이전트 통해 로드 |
+| **Claude Code** | `sessions-index.json` / `history.jsonl` + `projects/<dir>/<id>.jsonl` (`CLAUDE_CONFIG_DIR`, 기본 `~/.claude`) | `<claude_home>/CLAUDE.md`, `<claude_home>/skills/`, 선택적 `settings.json` `SessionStart` Hook |
+| **Antigravity** | `~/.gemini/antigravity`, `~/.gemini/antigravity-cli`, Orca `agy-sessions/*`의 `conversation_summaries.db` + `transcript_full.jsonl` (`GEMINI_HOME` / `ANTIGRAVITY_HOME`) | `<antigravity_home>/GEMINI.md`, `<antigravity_home>/config/skills/` |
 
 ## 빠른 시작
 
-**요구 사항** · macOS, Orca, Codex, Python 3.11 이상, Git, ripgrep(`rg`). Orca 채팅 모드 자동화를 처음 설정할 때 Node.js가 필요할 수 있습니다.
+**요구 사항** · macOS 또는 네이티브 Windows(PowerShell, WSL 불필요), Python 3.11+, Git, 지원 에이전트(Codex / Claude Code / Antigravity / Orca 중 하나 이상). `rg`(ripgrep)는 선택 사항이며 없을 경우 순수 Python 검색으로 자동 대체됩니다. 최초 Orca 채팅 자동화 설정 시 Node.js가 필요할 수 있습니다.
 
 ```sh
 git clone https://github.com/justinzm/personal-context.git
 cd personal-context
 ```
 
-복제한 폴더를 Orca에서 작업 공간으로 연 뒤 다음 명령을 실행합니다. `install`은 현재 Codex 설정에 스킬 세 개와 호출 규칙을 추가합니다. Orca가 다른 설정 디렉터리를 사용하면 `install --codex-home /path/to/codex-config`를 지정하세요.
+복제한 작업 공간에서 실행합니다(Windows PowerShell에서는 `python3` 대신 `python` 사용):
 
 ```sh
 python3 pc.py init
-python3 pc.py install
+python3 pc.py install --target all --with-hook
 python3 pc.py discover
 ```
 
+`install`은 `--target codex|claude|antigravity|all`(기본 `codex`)과 `--codex-home`, `--claude-home`, `--antigravity-home`을 지원합니다. `--with-hook`을 추가하면 Claude Code `settings.json`에 `SessionStart` Hook을 등록하여 독립 실행 세션에서도 현재 `session_id`를 즉시 기록 및 리마인더에 활용할 수 있습니다(기존 지침과 Hook은 보존됨).
+
 ### 수집 범위 설정
 
-`discover`에 표시된 프로젝트 식별자를 사용하세요. 포함할 개인 프로젝트를 분류합니다. 업무 프로젝트는 권한이 있을 때만 `--allow`로 추가하세요. 필요하면 개별 세션을 제외할 수 있습니다.
+`discover`가 반환한 프로젝트 ID를 사용하여 개인 프로젝트를 분류하고, 업무 프로젝트는 권한이 있을 때만 `--allow`와 함께 추가하세요.
 
 ```sh
 python3 pc.py classify 'PERSONAL_PROJECT_ID' personal
@@ -39,51 +52,57 @@ python3 pc.py classify 'WORK_PROJECT_ID' work --allow
 python3 pc.py exclude 'SESSION_ID'
 ```
 
-분류되지 않은 프로젝트는 수집 범위에서 제외됩니다. 단일 세션을 허용하려면 `python3 pc.py allow-session SESSION_ID`를 사용합니다. 프로젝트 및 세션 제외 규칙이 우선합니다.
+미분류 프로젝트는 수집되지 않습니다(작업 공간이 없는 Antigravity 대화는 분류 전까지 `antigravity:no-workspace`로 묶입니다). 단일 세션 허용은 `python3 pc.py allow-session SESSION_ID`이며 제외 규칙이 항상 우선합니다.
 
-### 대화 기록 가져오기
+### 대화 기록 단계적 가져오기
 
-허용한 대화 다섯 개로 첫 번째 가져오기를 시작합니다.
+승인된 대화 5개로 첫 배치를 검토합니다.
 
 ```sh
 python3 pc.py stage start sample
 python3 pc.py preview --staged
 ```
 
-Orca에서 `$personal-context-update`에 `--staged`로 현재 가져오기 작업을 처리하도록 요청합니다. 노트와 출처를 확인한 뒤 검토 결과를 기록하세요.
+`personal-context-update`에 `--staged`로 현재 배치를 처리하게 한 뒤 출처·중복·누락을 검토하고 확정합니다.
 
 ```sh
-python3 pc.py stage confirm '출처와 중복 및 누락 확인 완료'
+python3 pc.py stage confirm '출처, 중복 및 누락 검토 완료'
 ```
 
-`stage start three-days`를 실행하고 같은 과정을 반복한 다음 `stage start thirty-days`로 다시 반복합니다. 마지막 확인 시 이후 증분 업데이트의 시작점이 정해집니다. 허용한 대화가 다섯 개보다 적다면 현재 권한 범위 내에서 충분한 대화가 쌓일 때까지 기다립니다.
+`stage start three-days`, `stage start thirty-days`를 차례로 반복해 확정하면 일상 증분 업데이트의 기준점이 설정됩니다.
 
-## 새 채팅에서 사용하기
+## 새 대화에서 사용하기
 
-설치를 마친 뒤 Orca에서 새 채팅을 엽니다. 이전 결정에 대해 자연어로 질문하거나 스킬을 직접 호출할 수 있습니다. 일부 프로젝트 메시지와 기본 스킬 안내는 중국어로 제공됩니다.
+설치 후 Orca, Codex, Claude Code 또는 Antigravity에서 새 세션을 열고 자연어로 질문하거나 아래 Skill을 호출하세요.
 
-| 스킬 | 용도 |
+| Skill | 사용 시점 |
 | --- | --- |
-| `$personal-context` | 현재 채팅에서 결정을 찾거나 기록하고 수정합니다. |
-| `$personal-context-update` | 새로 허용된 메시지를 정리하거나 놓친 업데이트를 보충합니다. |
-| `$personal-context-reflect` | 주간 회고를 작성하고 후속 질문에 답하거나 건너뜁니다. |
+| `personal-context` | 현재 대화에서 과거 결정을 조회, 저장 또는 정정할 때. |
+| `personal-context-update` | 승인된 최신 메시지를 정리하거나 누락된 업데이트를 보충할 때. |
+| `personal-context-reflect` | 주간 리뷰를 작성하고 후속 질문에 답하거나 건너뛸 때. |
 
-> 이 프로젝트의 저장 방식을 어떻게 결정했지? 근거가 된 대화도 보여 줘.
+## 정기 업데이트 및 주간 리뷰 예약
 
-## 업데이트 및 회고 예약
-
-단계별 가져오기를 확인한 뒤 IANA 표준 시간대를 지정하세요. 다음은 `Asia/Shanghai`를 사용한 예입니다.
+IANA 시간대(예: `Asia/Shanghai`)와 `--provider`(`codex`, `claude`, `antigravity`)를 지정하세요:
 
 ```sh
-python3 pc.py schedule install --timezone Asia/Shanghai --enable
+python3 pc.py schedule install --timezone Asia/Shanghai --provider codex --enable
 python3 pc.py schedule status
 ```
 
-지정한 시간대로 매일 21:00에 업데이트하고, 매주 일요일 20:00에 회고합니다. 실행 기록은 Orca Automations에서 확인할 수 있습니다. 스킬을 수동으로 실행할 수도 있습니다.
+Orca를 사용하지 않는 환경에서는 독립 OS 스케줄러(macOS `launchd` / Windows 작업 스케줄러)를 사용할 수 있습니다:
 
-## 저장소 및 개인정보
+```sh
+python3 pc.py run-task daily --provider claude --dry-run
+python3 pc.py schedule install --backend standalone --provider claude --timezone Asia/Shanghai --enable
+python3 pc.py schedule status --backend standalone
+```
 
-노트, 색인 및 백업은 기본적으로 `~/.personal-context/`에 저장됩니다. 하위 명령 앞에 `--root`를 지정하면 프로젝트 외부의 다른 디렉터리를 사용할 수 있습니다. 원본 대화는 Orca와 Codex에 보관되며, 모델 처리는 기존 Codex 설정을 따릅니다.
+매일 21:00 일간 정리, 매주 일요일 20:00 주간 리뷰가 실행됩니다.
+
+## 저장소, 마이그레이션 및 개인정보 보호
+
+노트, 인덱스 및 백업은 기본적으로 `~/.personal-context/`(Windows는 `%USERPROFILE%\.personal-context`)에 심볼릭 링크 없이 저장됩니다. `--root`로 저장소 외부 경로를 지정할 수 있으며 원본 대화는 각 도구에 그대로 남습니다.
 
 ```sh
 python3 pc.py read index
@@ -93,11 +112,18 @@ python3 pc.py backup before-review
 python3 pc.py resume
 ```
 
-노트 하나를 삭제하려면 `python3 pc.py delete MEMORY_ID`를 사용합니다. 백그라운드 작업을 멈추고 스킬 연동을 제거하려면 `python3 pc.py schedule disable`, `python3 pc.py uninstall`을 차례로 실행하세요.
+기기 간 이전(macOS ↔ Windows)에는 SHA-256 검증이 포함된 이식형 UTF-8 JSON 번들을 사용하세요(저장소 외부 경로 지정):
+
+```sh
+python3 pc.py export /path/outside-repo/personal-context-migration.json
+python3 pc.py import /path/outside-repo/personal-context-migration.json
+```
+
+특정 메모리 삭제는 `python3 pc.py delete MEMORY_ID`, 중지 및 제거는 `python3 pc.py schedule disable`(또는 `--backend standalone`) 후 `python3 pc.py uninstall --target all`을 실행하세요.
 
 ## 문제 해결
 
-저장된 결정을 찾지 못하면 색인, 프로젝트 권한, 설치 후 시작된 채팅인지 확인하세요. 예약 실행에 문제가 있으면 Orca의 실행 기록과 검토 대기 중인 훅을 확인하세요. 재현할 수 있는 문제는 [GitHub Issues](https://github.com/justinzm/personal-context/issues)에 등록할 수 있습니다.
+새 대화에서 기록된 결정을 찾지 못하면 인덱스, 프로젝트 권한, 설치 이후 생성된 세션 여부를 확인하세요. 재현 가능한 문제는 [GitHub Issues](https://github.com/justinzm/personal-context/issues)에 제보할 수 있습니다.
 
 ## 라이선스
 

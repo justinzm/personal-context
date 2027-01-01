@@ -9,6 +9,17 @@ from typing import Any
 from .sources import AUTOMATION_MARKER, Session, inventory, messages, parse_time, redact
 from .store import Invalid
 
+INTERNAL_PREFIXES = (
+    "<environment_context>",
+    "<codex_internal_context>",
+    "# AGENTS.md instructions",
+    "<command-name>",
+    "<local-command-stdout>",
+    "<local-command-caveat>",
+    "<system-reminder>",
+)
+ORCA_PAIR_WINDOW_SECONDS = 300.0
+
 
 def digest(*values: str) -> str:
     return sha256(json.dumps(values, ensure_ascii=False).encode()).hexdigest()[:32]
@@ -28,7 +39,12 @@ def sources_allowed(state: dict[str, Any], projects: list[str], session_id: str)
 
 
 def evidence_allowed(state: dict[str, Any], record: dict[str, Any]) -> bool:
-    return sources_allowed(state, record.get("projects", [record["project"]]), record["session"])
+    projects = record.get("projects", [record["project"]])
+    if any(state["projects"].get(project, {}).get("kind") == "excluded" for project in projects):
+        return False
+    if sources_allowed(state, projects, record["session"]):
+        return True
+    return record.get("key") in state.get("migrated_evidence", ())
 
 
 def permitted(state: dict[str, Any], session: Session) -> bool:
@@ -107,6 +123,7 @@ def coalesce(group: list[Session], identities: set[str],
     records: list[dict[str, Any]] = []
     positions: dict[str, int] = {}
     native_prose: dict[tuple[str, str], list[int]] = defaultdict(list)
+    native_by_content: dict[tuple[str, str], list[tuple[datetime, int]]] = defaultdict(list)
     projects = sorted({session.project for session in group})
     automation = any(session.automation for session in group)
     for session in sorted(group, key=lambda item: item.source == "orca"):
@@ -124,8 +141,7 @@ def coalesce(group: list[Session], identities: set[str],
             time = parse_time(row["time"])
             if start and time < start:
                 continue
-            if not source or source.startswith(
-                    ("<environment_context>", "<codex_internal_context>", "# AGENTS.md instructions")):
+            if not source or source.startswith(INTERNAL_PREFIXES):
                 continue
             text = redact(source)
             if not re.sub(r"[\s\W_]+", "", text.replace("[凭证已过滤]", "")):
@@ -136,13 +152,26 @@ def coalesce(group: list[Session], identities: set[str],
                 aliases.add(row["journal_id"])
             if row.get("client_id"):
                 aliases.add(f"client:{row['client_id']}")
+            for extra in row.get("aliases") or ():
+                if extra:
+                    aliases.add(str(extra))
             keys = {digest(sid, alias, role) for sid in identities for alias in aliases}
             position = min((positions[key] for key in keys if key in positions), default=None)
-            proof = (row["turn"], digest(source)) if role == "assistant" and row.get("turn") else None
+            content_digest = digest(source)
+            proof = (row["turn"], content_digest) if role == "assistant" and row.get("turn") else None
             if position is None and proof and session.source == "orca":
                 # A journal prose row has an ordinal, not the Codex provider's item ID.
                 # Pair exact prose only within a shared turn, once per journal.
                 position = next((i for i in native_prose.get(proof, []) if i not in mirrored), None)
+            if position is None and session.source == "orca":
+                # Claude and Antigravity Orca journals assign synthetic IDs to user turns.
+                # Pair exact role+prose within a bounded window, once per journal.
+                position = next(
+                    (i for native_time, i in native_by_content.get((role, content_digest), [])
+                     if i not in mirrored
+                     and abs((time - native_time).total_seconds()) <= ORCA_PAIR_WINDOW_SECONDS),
+                    None,
+                )
             if position is None:
                 position = len(records)
                 records.append({"key": digest(session.id, message_id, role), "message": message_id,
@@ -152,6 +181,8 @@ def coalesce(group: list[Session], identities: set[str],
                                 "source": session.source, "origin": session.origin, "source_keys": []})
                 if proof and session.source == "codex-db":
                     native_prose[proof].append(position)
+                if session.source != "orca":
+                    native_by_content[(role, content_digest)].append((time, position))
             for key in keys:
                 positions[key] = position
             records[position]["source_keys"] = sorted(set(records[position]["source_keys"]) | keys)

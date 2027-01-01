@@ -4,7 +4,7 @@ description: 按需回顾本人历史和旧决定，即时记录重要变化，�
 ---
 
 
-读取历史、发言和记忆均通过下面的 Python 命令。禁止直接打开 Orca/Codex 原始记录、数据库或私人备份。
+读取历史、发言和记忆均通过下面的 Python 命令。禁止直接打开 Orca、Codex、Claude Code 或 Antigravity 的原始记录、数据库或私人备份。
 
 先判断当前请求。单纯翻译、格式处理和局部样式修改跳过。项目分析可以轻量核对。回顾本人决定、重要行动或明显关联时深入核对。只有需要上下文或写入时，执行 `{{PC}} status`；若暂停，直接处理当前任务。
 
@@ -16,7 +16,7 @@ description: 按需回顾本人历史和旧决定，即时记录重要变化，�
 
 ## 即时记录与反馈
 
-只处理明确的长期记忆请求、重要决定、当前目标变化和具体反馈。普通细节留给每日整理。先确认反馈指向，多个候选时问本人。可从 Orca 状态的 `caller.orcaSessionId` 获取当前会话 ID，或使用 Codex 原始线程 ID。执行 `{{PC}} preview --session ID --immediate`。只选当前真实发言对应的待处理 ID。没有可信来源时说明即时记录待补，禁止编造引用或扩大采集范围。
+只处理明确的长期记忆请求、重要决定、当前目标变化和具体反馈。普通细节留给每日整理。先确认反馈指向，多个候选时问本人。可从 Orca 状态的 `caller.orcaSessionId`、Codex 线程 ID、Antigravity 的 `Conversation ID` 或 Claude Code 的会话 ID 获取当前会话 ID。执行 `{{PC}} preview --session ID --immediate`。只选当前真实发言对应的待处理 ID。没有可信来源时说明即时记录待补，禁止编造引用或扩大采集范围。
 
 按 personal-context-update 的格式将 JSON 通过标准输入交给 `{{PC}} apply --session ID --immediate`。反馈写到 `feedback` 数组，元素包含 `action`、`target`（记忆 ID）及 `evidence`（本人反馈发言键）。`action` 可为 `valuable`、`stop`、`archive` 或 `correct`。更正可填写 `note`，本人给出新解释时同时在 `memories` 创建有依据的替代内容。纠错和记忆删除分别处理，删除用 `{{PC}} delete ID`。
 

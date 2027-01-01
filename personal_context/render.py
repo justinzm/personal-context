@@ -161,7 +161,7 @@ def render(state: dict[str, Any]) -> dict[str, str]:
                 if entry["project"] in projects:
                     continue
                 projects.add(entry["project"])
-            title = entry["project"].rstrip("/").split("/")[-1] if label == "活跃项目" else entry["title"]
+            title = entry["project"].rstrip("/\\").replace("\\", "/").split("/")[-1] if label == "活跃项目" else entry["title"]
             line = f"- {link(entry, label=title[:38])}\n"
             size = len(line.encode())
             if size <= budget:

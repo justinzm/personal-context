@@ -2,36 +2,47 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · **Português** · [Русский](README.ru.md)
 
-**Memória local em Markdown para Orca e Codex.** O Personal Context transforma conversas autorizadas em notas que você pode consultar, rastrear até a fonte e recuperar em uma nova sessão.
+**Memória local em Markdown para Orca, Codex, Claude Code e Antigravity.** O Personal Context transforma conversas aprovadas em notas auditáveis, com rastreabilidade até o chat original, prontas para consulta em novas sessões no macOS e no Windows nativo.
 
-![Conversas autorizadas viram notas Markdown locais que podem ser recuperadas em um novo chat](../assets/personal-context-hero.webp)
+![Conversas aprovadas viram notas Markdown locais que podem ser recuperadas em novas conversas](../assets/personal-context-hero.webp)
 
-## O que o projeto faz
+## O que faz
 
-- **Recupere decisões anteriores.** Encontre uma escolha antiga e confira a conversa original.
-- **Mantenha as notas em dia.** Registre decisões e correções importantes e processe mensagens novas sem duplicar registros.
-- **Reveja a semana.** Receba uma revisão semanal com fontes e perguntas opcionais que podem ser respondidas no mesmo chat.
+- **Recupera decisões entre ferramentas.** Encontre escolhas anteriores feitas no Orca, Codex, Claude Code ou Antigravity e confira a conversa exata de origem.
+- **Mantém notas atualizadas sem duplicatas.** Salve decisões e correções duráveis, deduplicando automaticamente históricos do Orca e nativos de forma incremental.
+- **Revisão semanal e migração portátil.** Receba revisões semanais com evidências e perguntas opcionais, e mova seu cofre entre macOS e Windows usando um pacote JSON com verificação SHA-256.
+
+## Agentes suportados
+
+Todos os agentes compartilham o mesmo cofre `~/.personal-context/`, as permissões de projeto e as regras de exclusão/remoção:
+
+| Agente | Fontes de conversa | Regras e skills |
+| --- | --- | --- |
+| **Codex** | `state_5.sqlite` + `thread_history_1.sqlite` / rollouts (`CODEX_HOME`, padrão `~/.codex`) | `<codex_home>/AGENTS.md`, `<codex_home>/skills/` |
+| **Orca** | `agent-session-domain.db` (mesclado automaticamente com os IDs nativos do Codex, Claude Code e Antigravity) | Carregado via agente ativo |
+| **Claude Code** | `sessions-index.json` / `history.jsonl` + `projects/<dir>/<id>.jsonl` (`CLAUDE_CONFIG_DIR`, padrão `~/.claude`) | `<claude_home>/CLAUDE.md`, `<claude_home>/skills/`, hook `SessionStart` opcional em `settings.json` |
+| **Antigravity** | `conversation_summaries.db` + `transcript_full.jsonl` em `~/.gemini/antigravity`, `~/.gemini/antigravity-cli` e Orca `agy-sessions/*` (`GEMINI_HOME` / `ANTIGRAVITY_HOME`) | `<antigravity_home>/GEMINI.md`, `<antigravity_home>/config/skills/` |
 
 ## Início rápido
 
-**Requisitos** · macOS, Orca, Codex, Python 3.11 ou posterior, Git e ripgrep (`rg`). A primeira configuração de automações no modo Chat do Orca pode exigir Node.js.
+**Requisitos** · macOS ou Windows nativo (PowerShell, sem WSL), Python 3.11+, Git e ao menos um agente suportado (Codex, Claude Code, Antigravity ou Orca). `rg` (ripgrep) é opcional (fallback automático em Python puro). A configuração inicial de automações de chat no Orca pode exigir Node.js.
 
 ```sh
 git clone https://github.com/justinzm/personal-context.git
 cd personal-context
 ```
 
-Abra a pasta clonada como espaço de trabalho no Orca e execute os comandos abaixo. `install` adiciona três skills e uma regra de acionamento à configuração atual do Codex. Se o Orca usar outro diretório de configuração, indique `install --codex-home /path/to/codex-config`.
+Execute no diretório clonado (use `python` em vez de `python3` no Windows PowerShell):
 
 ```sh
 python3 pc.py init
-python3 pc.py install
+python3 pc.py install --target all --with-hook
 python3 pc.py discover
 ```
 
-### Defina o escopo da coleta
+`install` aceita `--target codex|claude|antigravity|all` (padrão: `codex`) e caminhos personalizados via `--codex-home`, `--claude-home` e `--antigravity-home`. Passar `--with-hook` registra um hook `SessionStart` no `settings.json` do Claude Code para informar o `session_id` atual em sessões independentes (preservando instruções e hooks existentes).
 
-Use os identificadores de projeto retornados por `discover`. Classifique o projeto pessoal que você quer incluir. Use `--allow` em um projeto de trabalho apenas se tiver autorização. Exclua sessões se necessário.
+### Escolher o que incluir
 
 ```sh
 python3 pc.py classify 'PERSONAL_PROJECT_ID' personal
@@ -39,51 +50,53 @@ python3 pc.py classify 'WORK_PROJECT_ID' work --allow
 python3 pc.py exclude 'SESSION_ID'
 ```
 
-Projetos não classificados ficam fora do escopo. Para autorizar uma única sessão, use `python3 pc.py allow-session SESSION_ID`. As exclusões de projetos e sessões têm prioridade.
+Projetos não classificados permanecem fora da coleta (conversas do Antigravity sem workspace ficam em `antigravity:no-workspace` até classificação). Para aprovar uma única sessão, use `python3 pc.py allow-session SESSION_ID`. Exclusões sempre têm prioridade.
 
-### Importe o histórico de conversas
-
-Comece o primeiro lote com cinco conversas autorizadas.
+### Importar histórico em etapas
 
 ```sh
 python3 pc.py stage start sample
 python3 pc.py preview --staged
 ```
 
-No Orca, peça ao `$personal-context-update` para processar o lote atual com `--staged`. Confira as notas e suas fontes e registre o resultado da revisão.
+Peça ao `personal-context-update` para processar o lote com `--staged`, revise as fontes e confirme:
 
 ```sh
-python3 pc.py stage confirm 'Fontes, duplicatas e omissões verificadas'
+python3 pc.py stage confirm 'Fontes, duplicatas e omissões revisadas'
 ```
 
-Repita os passos com `stage start three-days` e, em seguida, com `stage start thirty-days`. A confirmação final define o ponto de partida das atualizações incrementais. Se houver menos de cinco conversas autorizadas, aguarde uma amostra suficiente dentro do escopo atual.
+Repita com `stage start three-days` e `stage start thirty-days`.
 
-## Use em um novo chat
+## Usar em uma nova conversa
 
-Abra um novo chat no Orca após a instalação. Pergunte em linguagem natural sobre uma decisão anterior ou chame uma skill diretamente. Algumas mensagens do projeto e as instruções das skills incluídas estão em chinês.
+Abra uma nova sessão no Orca, Codex, Claude Code ou Antigravity após instalar e pergunte em linguagem natural ou chame uma skill diretamente:
 
 | Skill | Quando usar |
 | --- | --- |
-| `$personal-context` | Recuperar, registrar ou corrigir uma decisão no chat atual. |
-| `$personal-context-update` | Processar novas mensagens autorizadas ou recuperar uma atualização que não foi executada. |
-| `$personal-context-reflect` | Criar uma revisão semanal e responder ou pular as perguntas de acompanhamento. |
+| `personal-context` | Recuperar, salvar ou corrigir uma decisão na conversa atual. |
+| `personal-context-update` | Processar mensagens aprovadas recentes ou recuperar atualizações perdidas. |
+| `personal-context-reflect` | Gerar a revisão semanal e responder ou pular as perguntas. |
 
-> O que decidi sobre o armazenamento deste projeto? Mostre a conversa em que tomei essa decisão.
-
-## Agende atualizações e revisões
-
-Depois de confirmar os lotes de importação, indique seu fuso horário IANA. O exemplo usa `Asia/Shanghai`.
+## Agendar atualizações e revisões
 
 ```sh
-python3 pc.py schedule install --timezone Asia/Shanghai --enable
+python3 pc.py schedule install --timezone Asia/Shanghai --provider codex --enable
 python3 pc.py schedule status
 ```
 
-A atualização diária fica agendada para as 21h e a revisão semanal para domingo às 20h no fuso escolhido. Consulte o histórico no Orca Automations. Você também pode executar as duas skills manualmente.
+Sem o Orca, use o agendador independente do sistema (`launchd` no macOS, Agendador de Tarefas no Windows):
 
-## Armazenamento e privacidade
+```sh
+python3 pc.py run-task daily --provider claude --dry-run
+python3 pc.py schedule install --backend standalone --provider claude --timezone Asia/Shanghai --enable
+python3 pc.py schedule status --backend standalone
+```
 
-Por padrão, as notas, o índice e os backups ficam em `~/.personal-context/`. Use `--root` antes do subcomando para escolher um diretório fora do projeto. As conversas originais permanecem no Orca e no Codex. O processamento do modelo usa sua configuração atual do Codex.
+A atualização diária roda às 21:00 e a revisão semanal aos domingos às 20:00.
+
+## Armazenamento, migração e privacidade
+
+Notas, índice e backups ficam sem links simbólicos em `~/.personal-context/` (`%USERPROFILE%\.personal-context` no Windows). Use `--root` para escolher outro diretório fora do repositório.
 
 ```sh
 python3 pc.py read index
@@ -93,11 +106,18 @@ python3 pc.py backup before-review
 python3 pc.py resume
 ```
 
-Para excluir uma nota, use `python3 pc.py delete MEMORY_ID`. Para interromper tarefas em segundo plano e remover a integração, execute `python3 pc.py schedule disable` e depois `python3 pc.py uninstall`.
+Para migrar entre máquinas (macOS ↔ Windows), exporte e importe um pacote UTF-8 JSON com checksum SHA-256 (sempre fora do projeto):
+
+```sh
+python3 pc.py export /path/outside-repo/personal-context-migration.json
+python3 pc.py import /path/outside-repo/personal-context-migration.json
+```
+
+Para excluir uma nota, use `python3 pc.py delete MEMORY_ID`. Para desativar e remover integrações, execute `python3 pc.py schedule disable` (ou `--backend standalone`) e `python3 pc.py uninstall --target all`.
 
 ## Solução de problemas
 
-Se uma decisão salva não aparecer, confira o índice, as permissões do projeto e se o chat começou depois da instalação. Em caso de problema com o agendamento, verifique o histórico do Orca e se há hooks aguardando aprovação. Problemas reproduzíveis podem ser relatados em [GitHub Issues](https://github.com/justinzm/personal-context/issues).
+Se um chat não encontrar uma decisão salva, verifique o índice, as permissões do projeto e se a sessão foi iniciada após a instalação. Relate problemas reproduzíveis em [GitHub Issues](https://github.com/justinzm/personal-context/issues).
 
 ## Licença
 
